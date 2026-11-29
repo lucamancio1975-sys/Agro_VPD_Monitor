@@ -220,6 +220,8 @@
     }
   }
 
+  const MAX_CFR_LAG_HOURS = 3.5;
+
   function getRomeClock() {
     const now = new Date();
     const parts = new Intl.DateTimeFormat('en-CA', {
@@ -235,14 +237,67 @@
     parts.forEach((p) => {
       map[p.type] = p.value;
     });
+    const year = parseInt(map.year, 10);
+    const month = parseInt(map.month, 10);
+    const day = parseInt(map.day, 10);
     const hh = parseInt(map.hour, 10) % 24;
     const mm = parseInt(map.minute, 10);
+    const ymd = `${map.year}-${map.month}-${map.day}`;
+    const hourStr = `${ymd} ${String(hh).padStart(2, '0')}:00`;
     return {
-      year: parseInt(map.year, 10),
-      month: parseInt(map.month, 10),
-      day: parseInt(map.day, 10),
+      year,
+      month,
+      day,
+      hh,
+      mm,
+      ymd,
+      hourStr,
       totalMinutes: hh * 60 + mm
     };
+  }
+
+  function resolveEffectiveCurrent(stData) {
+    if (!stData) return null;
+    const clk = getRomeClock();
+    const baseCur = stData.current ? { ...stData.current } : null;
+    const hourly = stData.hourly || [];
+    const lastRealTs = stData.last_real_ts || (baseCur && baseCur.last_cfr_ts) || null;
+
+    let isFallback = Boolean(baseCur && baseCur.is_fallback);
+    if (!isFallback && lastRealTs) {
+      const dtLastReal = parseTs(lastRealTs);
+      const dtNowRome = new Date(clk.year, clk.month - 1, clk.day, clk.hh, clk.mm);
+      const liveLagHours = (dtNowRome.getTime() - dtLastReal.getTime()) / 3600000;
+      if (liveLagHours > MAX_CFR_LAG_HOURS) {
+        isFallback = true;
+      }
+    }
+
+    if (isFallback && hourly.length > 0) {
+      let chosen = null;
+      for (let i = 0; i < hourly.length; i++) {
+        if (hourly[i].ts <= clk.hourStr) {
+          chosen = hourly[i];
+        } else {
+          break;
+        }
+      }
+      if (!chosen) chosen = hourly[0];
+      if (chosen) {
+        return {
+          ts: chosen.ts,
+          t: chosen.t,
+          rh: chosen.rh,
+          vpd: chosen.vpd,
+          rain: chosen.rain !== undefined ? chosen.rain : null,
+          source: 'OPEN_METEO_FALLBACK',
+          is_fallback: true,
+          last_cfr_ts: lastRealTs
+        };
+      }
+    }
+
+    return baseCur;
   }
 
   function addDaysYmd(y, m, d, deltaDays) {
@@ -481,7 +536,7 @@
     return { canvas, wrapper, outer, scrollHint, touchBar };
   }
 
-  function updateTouchBar(rec, cropCfg, soilKey, isPinnedSelection) {
+  function updateTouchBar(rec, cropCfg, soilKey, isPinnedSelection, curTs) {
     const touchBar = document.getElementById('chart-touch-bar');
     if (!touchBar || !rec) return;
 
@@ -491,9 +546,10 @@
     };
     const hex = band ? band.colore_hex : '#475569';
     const isReal = rec.s === 'R';
+    const foreLabel = curTs && rec.ts <= curTs ? '🌤️ Stima Open-Meteo' : '🌤️ Previsione';
     const srcBadge = isReal
       ? '<span class="touch-src-pill is-real">📡 Reale CFR</span>'
-      : '<span class="touch-src-pill is-fore">🌤️ Previsione</span>';
+      : `<span class="touch-src-pill is-fore">${foreLabel}</span>`;
     const hintSuffix = isPinnedSelection
       ? ''
       : '<span class="touch-tap-hint">👆 Tocca il grafico per cambiare ora</span>';
@@ -524,15 +580,17 @@
     if (series.length === 0) return;
 
     const isMobile = isMobileViewport();
+    const clk = getRomeClock();
+    const effectiveCur = resolveEffectiveCurrent(stData);
+    const curTs = (effectiveCur && effectiveCur.ts) || stData.last_real_ts || series[series.length - 1].ts;
 
-    // Filtro timeframe scelto dall'utente
-    const lastRealTs = stData.last_real_ts || series[0].ts;
-    const todayPrefix = lastRealTs.slice(0, 10);
+    // Filtro timeframe ancorato alla data attuale (non al timestamp di eventuale guasto CFR)
+    const todayPrefix = curTs ? curTs.slice(0, 10) : clk.ymd;
 
     if (STATE.timeframe === 'today') {
       series = series.filter((r) => r.ts.slice(0, 10) >= todayPrefix);
     } else if (STATE.timeframe === '5d') {
-      const dtCut = parseTs(lastRealTs);
+      const dtCut = parseTs(`${todayPrefix} 00:00`);
       dtCut.setDate(dtCut.getDate() - 3);
       const y = dtCut.getFullYear();
       const m = String(dtCut.getMonth() + 1).padStart(2, '0');
@@ -541,17 +599,32 @@
       series = series.filter((r) => r.ts >= minStr);
     }
 
+    if (series.length === 0) {
+      series = stData.hourly || [];
+    }
+
     const labels = series.map((r) => r.ts);
 
-    // Trova l'indice di giunzione (ultimo dato reale CFR)
+    // Indice di giunzione grafica (ultimo dato reale CFR disponibile nella finestra)
     let lastRealIdx = -1;
     series.forEach((r, idx) => {
       if (r.s === 'R') lastRealIdx = idx;
     });
 
-    const defaultIdx = lastRealIdx >= 0 ? lastRealIdx : 0;
-    STATE.selectedPointIdx = defaultIdx;
-    updateTouchBar(series[defaultIdx], cropCfg, soilKey, false);
+    // Indice dello stato attuale effettivo (avanza su Open-Meteo se la centralina è offline)
+    let currentIdx = -1;
+    series.forEach((r, idx) => {
+      if (r.ts <= curTs) currentIdx = idx;
+    });
+    if (currentIdx < 0) {
+      currentIdx = lastRealIdx >= 0 ? lastRealIdx : 0;
+    }
+    const isCurrentFallback =
+      Boolean(effectiveCur && effectiveCur.is_fallback) ||
+      (series[currentIdx] && series[currentIdx].s === 'F');
+
+    STATE.selectedPointIdx = currentIdx;
+    updateTouchBar(series[currentIdx], cropCfg, soilKey, false, curTs);
 
     const realValues = series.map((r) => (r.s === 'R' ? r.vpd : null));
     const forecastValues = series.map((r, idx) => {
@@ -649,9 +722,9 @@
           }
         });
 
-        // Linea verticale di separazione Passato Reale -> Previsione
-        if (lastRealIdx >= 0 && lastRealIdx < labels.length - 1) {
-          const xNow = xScale.getPixelForValue(lastRealIdx);
+        // Linea verticale dello stato attuale (ORA -> PREVISIONE)
+        if (currentIdx >= 0 && currentIdx < labels.length - 1) {
+          const xNow = xScale.getPixelForValue(currentIdx);
           if (xNow >= chartArea.left && xNow <= chartArea.right) {
             ctx.beginPath();
             ctx.setLineDash([3, 3]);
@@ -695,7 +768,7 @@
         const accentHex = band ? band.colore_hex : '#0284c7';
 
         ctx.save();
-        if (selIdx !== lastRealIdx) {
+        if (selIdx !== currentIdx) {
           ctx.beginPath();
           ctx.setLineDash([2, 2]);
           ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
@@ -802,7 +875,7 @@
       const idx = activeEls[0].index;
       if (idx !== STATE.selectedPointIdx && series[idx]) {
         STATE.selectedPointIdx = idx;
-        updateTouchBar(series[idx], cropCfg, soilKey, true);
+        updateTouchBar(series[idx], cropCfg, soilKey, true, curTs);
         chart.draw();
       }
     };
@@ -824,9 +897,9 @@
             borderColor: '#0f172a',
             backgroundColor: '#0f172a',
             borderWidth: isMobile ? 2.2 : 2.4,
-            pointRadius: (ctx) => (ctx.dataIndex === lastRealIdx ? 4.5 : pointRadiusBase),
+            pointRadius: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? 4.5 : pointRadiusBase),
             pointHoverRadius: isMobile ? 0 : 5,
-            pointBackgroundColor: (ctx) => (ctx.dataIndex === lastRealIdx ? '#ffffff' : '#0f172a'),
+            pointBackgroundColor: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? '#ffffff' : '#0f172a'),
             pointBorderColor: '#0f172a',
             pointBorderWidth: 2,
             tension: 0.24,
@@ -839,8 +912,11 @@
             backgroundColor: '#4f46e5',
             borderWidth: isMobile ? 2.2 : 2.3,
             borderDash: [6, 4],
-            pointRadius: pointRadiusBase,
+            pointRadius: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? 4.5 : pointRadiusBase),
             pointHoverRadius: isMobile ? 0 : 5,
+            pointBackgroundColor: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? '#ffffff' : '#4f46e5'),
+            pointBorderColor: '#4f46e5',
+            pointBorderWidth: 2,
             tension: 0.24,
             spanGaps: true
           }
@@ -871,7 +947,12 @@
                 if (!items.length) return '';
                 const idx = items[0].dataIndex;
                 const rec = series[idx];
-                const src = rec.s === 'R' ? '📡 Rilevato CFR' : '🌤️ Previsione Open-Meteo';
+                const src =
+                  rec.s === 'R'
+                    ? '📡 Rilevato CFR'
+                    : rec.ts <= curTs
+                    ? '🌤️ Stima Open-Meteo'
+                    : '🌤️ Previsione Open-Meteo';
                 return `${formatTsShort(rec.ts)}  •  ${src}`;
               },
               label(item) {
@@ -954,7 +1035,7 @@
     }
 
     // Riquadro Principale Neutro (VPD Istantaneo + Tendenza 3 Giorni + Consiglio Diurno)
-    const cur = stData.current;
+    const cur = resolveEffectiveCurrent(stData);
     if (cur) {
       const srcTag = document.getElementById('hero-source-tag');
       if (srcTag) {

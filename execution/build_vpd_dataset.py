@@ -297,12 +297,12 @@ def build_station_payload(
             if min_hist_str <= ts <= last_real_ts:
                 real_series.append(cfr_records[ts])
 
-    # 2. Serie previsionale da > T_last_reale fino a fine D+2
-    cutover_ts = last_real_ts if last_real_ts else min_hist_str
+    # 2. Serie previsionale da > T_last_reale (o da min_hist_str se offline > 7gg) fino a fine D+2
     forecast_series: List[Dict] = []
     last_om_run = None
     for ts in sorted(om_records.keys()):
-        if cutover_ts < ts <= max_fore_str:
+        in_window = (real_series[-1]["ts"] < ts <= max_fore_str) if real_series else (min_hist_str <= ts <= max_fore_str)
+        if in_window:
             rec = om_records[ts]
             if rec.get("run"):
                 last_om_run = rec["run"]
