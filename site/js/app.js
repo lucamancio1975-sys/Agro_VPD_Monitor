@@ -24,7 +24,7 @@
   }
 
   function getDefaultTimeframe() {
-    return isMobileViewport() ? '5d' : 'full';
+    return '5d'; // Sempre -3gg + Oggi + 2gg di default all'apertura (sia desktop sia smartphone)
   }
 
   const STATE = {
@@ -33,7 +33,7 @@
     station: CLIENT.defaultStation,
     soil: CLIENT.defaultSoil,
     crop: CLIENT.defaultCrop,
-    timeframe: getDefaultTimeframe(), // '5d' (-3gg/+2gg) di default su smartphone, 'full' (-7gg/+2gg) su desktop
+    timeframe: getDefaultTimeframe(), // '5d' (-3gg + Oggi + 2gg) sempre predefinito all'apertura
     selectedPointIdx: null,
     chart: null,
     hiddenSince: null,
