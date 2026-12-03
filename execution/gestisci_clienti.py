@@ -124,7 +124,7 @@ def render_active_html(client: Dict) -> str:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css?v=1.6">
+  <link rel="stylesheet" href="../../css/style.css?v=1.7">
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -196,15 +196,6 @@ def render_active_html(client: Dict) -> str:
             <button type="button" class="tf-pill active" data-tf="5d">-3gg + Prev.</button>
             <button type="button" class="tf-pill" data-tf="today">Oggi + Prev.</button>
           </div>
-        </div>
-
-        <div class="chart-legend-strip">
-          <div class="chart-legend-lines">
-            <span><span class="line-sample-solid"></span>Reale CFR</span>
-            <span><span class="line-sample-dashed"></span>Prev. +2gg</span>
-            <span><span class="line-sample-trend"></span>Tendenza diurna (10–19)</span>
-          </div>
-          <span class="chart-scale-badge" id="chart-scale-badge">Scala auto</span>
         </div>
 
         <div class="chart-scroll-hint" id="chart-scroll-hint">
@@ -279,7 +270,7 @@ def render_active_html(client: Dict) -> str:
     </footer>
   </div>
 
-  <script src="../../js/app.js?v=1.6"></script>
+  <script src="../../js/app.js?v=1.7"></script>
 </body>
 </html>
 """
@@ -358,7 +349,7 @@ def render_client_manifest(client: Dict) -> str:
 
 
 def render_client_sw(token: str) -> str:
-    return f"""const CACHE_NAME = 'agro-vpd-{token}-v1.6';
+    return f"""const CACHE_NAME = 'agro-vpd-{token}-v1.7';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {{

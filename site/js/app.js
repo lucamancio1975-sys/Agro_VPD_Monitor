@@ -520,14 +520,6 @@
       touchBar.remove();
     }
 
-    const legendStrip = outer.parentNode.querySelector('.chart-legend-strip');
-    if (legendStrip && !document.getElementById('chart-scale-badge')) {
-      const badge = document.createElement('span');
-      badge.className = 'chart-scale-badge';
-      badge.id = 'chart-scale-badge';
-      legendStrip.appendChild(badge);
-    }
-
     return { canvas, wrapper, outer, scrollHint };
   }
 
@@ -626,12 +618,7 @@
     const diurnalTrend = computeDiurnalTrendSeries(series);
 
     // Auto-Zoom intelligente asse Y
-    const { yMax, stepSize, isZoomed } = computeAutoZoomY(series, cropCfg);
-    const scaleBadge = document.getElementById('chart-scale-badge');
-    if (scaleBadge) {
-      const yMaxTxt = yMax.toFixed(1).replace('.', ',');
-      scaleBadge.textContent = isZoomed ? `🔍 Scala auto 0–${yMaxTxt} kPa` : `Scala 0–${yMaxTxt} kPa`;
-    }
+    const { yMax, stepSize } = computeAutoZoomY(series, cropCfg);
 
     if (STATE.chart) {
       STATE.chart.destroy();
@@ -742,49 +729,6 @@
             ctx.fillText(tagTxt, bx + 5, chartArea.top + 15);
           }
         }
-        ctx.restore();
-      },
-      afterDatasetsDraw(chart) {
-        const { ctx, chartArea, scales } = chart;
-        if (!chartArea || !scales.x || !scales.y) return;
-
-        // Etichette numeriche pulite sui punti della linea di tendenza diurna (10:00–19:00)
-        ctx.save();
-        ctx.font = `800 ${isMobile ? 9.5 : 10.5}px "JetBrains Mono", monospace`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        diurnalTrend.points.forEach((pt) => {
-          const xPx = scales.x.getPixelForValue(pt.idx);
-          const yPx = scales.y.getPixelForValue(pt.avg);
-          if (xPx < chartArea.left + 8 || xPx > chartArea.right - 8) return;
-
-          const txt = pt.avg.toFixed(2).replace('.', ',');
-          const tw = ctx.measureText(txt).width + 8;
-          const th = 15;
-          // Posiziona la pillola sopra il pallino (o sotto se troppo vicina al bordo superiore)
-          const preferAbove = yPx - th - 7 >= chartArea.top + 18;
-          const boxY = preferAbove ? yPx - th - 7 : yPx + 7;
-          const boxX = Math.min(
-            Math.max(chartArea.left + 2, xPx - tw / 2),
-            chartArea.right - tw - 2
-          );
-
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-          ctx.strokeStyle = 'rgba(225, 29, 72, 0.45)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          if (ctx.roundRect) {
-            ctx.roundRect(boxX, boxY, tw, th, 4);
-          } else {
-            ctx.rect(boxX, boxY, tw, th);
-          }
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#be123c';
-          ctx.fillText(txt, boxX + tw / 2, boxY + th / 2 + 0.5);
-        });
         ctx.restore();
       }
     };
