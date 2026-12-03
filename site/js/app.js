@@ -101,6 +101,10 @@
       if (r1.ok) localData = await r1.json();
     } catch (_) {}
 
+    if ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && localData) {
+      return localData;
+    }
+
     try {
       const r2 = await fetch(`${REMOTE_RAW_BASE}/${remoteFilename}?_t=${bust}`, { cache: 'no-store' });
       if (r2.ok) remoteData = await r2.json();
@@ -885,12 +889,15 @@
       });
     }
 
-    // Render legenda fasce dinamica sotto il grafico (stesso colore di sfondo delle fasce nel grafico, senza valori kPa)
+    // Render legenda fasce dinamica sotto il grafico (stesso colore del grafico, stato + titolo + dettaglio, senza kPa)
     const bandsEl = document.getElementById('bands-legend');
     if (bandsEl) {
       bandsEl.innerHTML = '';
       (cropCfg.fasce || []).forEach((f) => {
-        const act = (f.azioni_suolo && f.azioni_suolo[soilKey]) || { titolo: f.stato_traspirativo };
+        const act = (f.azioni_suolo && f.azioni_suolo[soilKey]) || {
+          titolo: f.stato_traspirativo,
+          dettaglio: ''
+        };
         const div = document.createElement('div');
         div.className = 'band-chip';
         div.style.background = f.colore_rgba_sfondo || '#f8fafc';
@@ -898,8 +905,11 @@
         div.innerHTML = `
           <span class="band-dot" style="background:${f.colore_hex};"></span>
           <div class="band-chip-body">
-            <span class="band-chip-title">${act.titolo}</span>
-            <span class="band-chip-range">${f.stato_traspirativo}</span>
+            <div class="band-chip-head">
+              <span class="band-chip-state">${f.stato_traspirativo}</span>
+              <span class="band-chip-title">${act.titolo}</span>
+            </div>
+            ${act.dettaglio ? `<div class="band-chip-detail">${act.dettaglio}</div>` : ''}
           </div>
         `;
         bandsEl.appendChild(div);

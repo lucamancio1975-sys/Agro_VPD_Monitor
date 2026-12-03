@@ -56,10 +56,10 @@
           "azioni_suolo": {
             "medio_leggero": {
               "titolo": "STOP IRRIGAZIONE",
-              "dettaglio": "La pianta non beve."
+              "dettaglio": "Alto rischio asfissia radicale."
             },
             "medio_pesante": {
-              "titolo": "STOP ASSOLUTO",
+              "titolo": "STOP IRRIGAZIONE",
               "dettaglio": "Alto rischio asfissia radicale."
             }
           }
@@ -74,8 +74,8 @@
           "stato_traspirativo": "Basso",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "RIDUCI VOLUMI (-30%)",
-              "dettaglio": "Irriga solo se il terreno è asciutto."
+              "titolo": "AUMENTA IL TEMPO TRA I TURNI (RIDUCI VOLUMI DEL 30%)",
+              "dettaglio": "Terreno ancora mediamente saturo."
             },
             "medio_pesante": {
               "titolo": "RINVIA TURNO",
@@ -94,11 +94,11 @@
           "azioni_suolo": {
             "medio_leggero": {
               "titolo": "IRRIGAZIONE NORMALE",
-              "dettaglio": "Turni regolari e ravvicinati."
+              "dettaglio": "Turni regolari."
             },
             "medio_pesante": {
               "titolo": "IRRIGAZIONE NORMALE",
-              "dettaglio": "Turni standard ben distanziati."
+              "dettaglio": "Turni regolari."
             }
           }
         },
@@ -112,12 +112,12 @@
           "stato_traspirativo": "Elevato",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "FRAZIONA IL TURNO",
-              "dettaglio": "Dividi l'acqua in 2 interventi (rischio stress rapido)."
+              "titolo": "RIDUCI IL TEMPO TRA I TURNI (AUMENTA VOLUMI DEL 40%)",
+              "dettaglio": "Fraziona gli interventi per evitare percolamento."
             },
             "medio_pesante": {
-              "titolo": "CONTROLLA E REINTEGRA",
-              "dettaglio": "Mantieni buona umidità per evitare marciume apicale."
+              "titolo": "RIDUCI IL TEMPO TRA I TURNI (AUMENTA VOLUMI DEL 30%)",
+              "dettaglio": "Evitare comunque di creare ristagni."
             }
           }
         },
@@ -131,12 +131,12 @@
           "stato_traspirativo": "Stress Severo",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "ANTICIPA E FRAZIONA",
-              "dettaglio": "Dai impulsi brevi prima delle 11:00 e la sera."
+              "titolo": "STRINGI I TURNI AL LIMITE DELL'IMPIANTO",
+              "dettaglio": "Per quanto possibile irrigare nelle ore fresche."
             },
             "medio_pesante": {
-              "titolo": "ANTICIPA TURNO",
-              "dettaglio": "Irriga al mattino presto o la sera, evita il mezzogiorno."
+              "titolo": "STRINGI I TURNI AL LIMITE DELL'IMPIANTO",
+              "dettaglio": "Per quanto possibile irrigare nelle ore fresche."
             }
           }
         }
@@ -162,15 +162,15 @@
           "colore_rgba_sfondo": "rgba(37, 99, 235, 0.18)",
           "vpd_min": 0.0,
           "vpd_max": 0.5,
-          "stato_traspirativo": "Nullo",
+          "stato_traspirativo": "Bloccato",
           "azioni_suolo": {
             "medio_leggero": {
               "titolo": "STOP IRRIGAZIONE",
-              "dettaglio": "Nessun consumo."
+              "dettaglio": "Alto rischio asfissia radicale."
             },
             "medio_pesante": {
               "titolo": "STOP IRRIGAZIONE",
-              "dettaglio": "Evita ristagni e rischi fungini."
+              "dettaglio": "Alto rischio asfissia radicale."
             }
           }
         },
@@ -184,12 +184,12 @@
           "stato_traspirativo": "Basso",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "MANTENIMENTO",
-              "dettaglio": "Irriga solo se non piove da molti giorni."
+              "titolo": "AUMENTA IL TEMPO TRA I TURNI (RIDUCI VOLUMI DEL 30%)",
+              "dettaglio": "Terreno ancora mediamente saturo."
             },
             "medio_pesante": {
               "titolo": "RINVIA TURNO",
-              "dettaglio": "La riserva del terreno è sufficiente."
+              "dettaglio": "Terreno ancora saturo, rischio ristagno."
             }
           }
         },
@@ -204,11 +204,11 @@
           "azioni_suolo": {
             "medio_leggero": {
               "titolo": "IRRIGAZIONE NORMALE",
-              "dettaglio": "Gestione ordinaria (deficit leggero possibile)."
+              "dettaglio": "Turni regolari."
             },
             "medio_pesante": {
               "titolo": "IRRIGAZIONE NORMALE",
-              "dettaglio": "Condizione ideale anche per irrigazione deficitaria."
+              "dettaglio": "Turni regolari."
             }
           }
         },
@@ -222,12 +222,12 @@
           "stato_traspirativo": "Elevato",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "AUMENTA FREQUENZA",
-              "dettaglio": "Sospendi il deficit, il terreno si svuota in fretta."
+              "titolo": "RIDUCI IL TEMPO TRA I TURNI (AUMENTA VOLUMI DEL 40%)",
+              "dettaglio": "Fraziona gli interventi per evitare percolamento."
             },
             "medio_pesante": {
-              "titolo": "REINTEGRO REGOLARE",
-              "dettaglio": "Segui il piano pieno, monitora l'umidità."
+              "titolo": "RIDUCI IL TEMPO TRA I TURNI (AUMENTA VOLUMI DEL 30%)",
+              "dettaglio": "Evitare comunque di creare ristagni."
             }
           }
         },
@@ -238,15 +238,15 @@
           "colore_rgba_sfondo": "rgba(220, 38, 38, 0.20)",
           "vpd_min": 3.5,
           "vpd_max": null,
-          "stato_traspirativo": "Stress Atmosferico",
+          "stato_traspirativo": "Stress Severo",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "IRRIGAZIONE PREVENTIVA",
-              "dettaglio": "Fraziona gli apporti prima dei picchi di caldo."
+              "titolo": "STRINGI I TURNI AL LIMITE DELL'IMPIANTO",
+              "dettaglio": "Per quanto possibile irrigare nelle ore fresche."
             },
             "medio_pesante": {
-              "titolo": "ANTICIPA TURNO",
-              "dettaglio": "Ricarica il terreno nelle ore fresche."
+              "titolo": "STRINGI I TURNI AL LIMITE DELL'IMPIANTO",
+              "dettaglio": "Per quanto possibile irrigare nelle ore fresche."
             }
           }
         }
@@ -276,10 +276,10 @@
           "azioni_suolo": {
             "medio_leggero": {
               "titolo": "STOP IRRIGAZIONE",
-              "dettaglio": "Nessun consumo, rischio funghi."
+              "dettaglio": "Alto rischio asfissia radicale."
             },
             "medio_pesante": {
-              "titolo": "STOP ASSOLUTO",
+              "titolo": "STOP IRRIGAZIONE",
               "dettaglio": "Alto rischio asfissia radicale."
             }
           }
@@ -294,12 +294,12 @@
           "stato_traspirativo": "Basso",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "RIDUCI VOLUMI (-30%)",
-              "dettaglio": "Turni più leggeri."
+              "titolo": "AUMENTA IL TEMPO TRA I TURNI (RIDUCI VOLUMI DEL 30%)",
+              "dettaglio": "Terreno ancora mediamente saturo."
             },
             "medio_pesante": {
               "titolo": "RINVIA TURNO",
-              "dettaglio": "Aspetta che la superficie asciughi."
+              "dettaglio": "Terreno ancora saturo, rischio ristagno."
             }
           }
         },
@@ -314,11 +314,11 @@
           "azioni_suolo": {
             "medio_leggero": {
               "titolo": "IRRIGAZIONE NORMALE",
-              "dettaglio": "Mantieni umidità costante."
+              "dettaglio": "Turni regolari."
             },
             "medio_pesante": {
               "titolo": "IRRIGAZIONE NORMALE",
-              "dettaglio": "Turni regolari senza eccessi."
+              "dettaglio": "Turni regolari."
             }
           }
         },
@@ -332,12 +332,12 @@
           "stato_traspirativo": "Elevato",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "FRAZIONA IL TURNO",
-              "dettaglio": "Evita sbalzi idrici (rischio spaccatura frutti)."
+              "titolo": "RIDUCI IL TEMPO TRA I TURNI (AUMENTA VOLUMI DEL 40%)",
+              "dettaglio": "Fraziona gli interventi per evitare percolamento."
             },
             "medio_pesante": {
-              "titolo": "REINTEGRO REGOLARE",
-              "dettaglio": "Mantieni costante il bulbo umido."
+              "titolo": "RIDUCI IL TEMPO TRA I TURNI (AUMENTA VOLUMI DEL 30%)",
+              "dettaglio": "Evitare comunque di creare ristagni."
             }
           }
         },
@@ -351,12 +351,12 @@
           "stato_traspirativo": "Stress Severo",
           "azioni_suolo": {
             "medio_leggero": {
-              "titolo": "IRRIGAZIONE SERALE + IMPULSI",
-              "dettaglio": "Evita il caldo centrale, ricarica la sera."
+              "titolo": "STRINGI I TURNI AL LIMITE DELL'IMPIANTO",
+              "dettaglio": "Per quanto possibile irrigare nelle ore fresche."
             },
             "medio_pesante": {
-              "titolo": "ANTICIPA TURNO",
-              "dettaglio": "Irriga la sera o all'alba."
+              "titolo": "STRINGI I TURNI AL LIMITE DELL'IMPIANTO",
+              "dettaglio": "Per quanto possibile irrigare nelle ore fresche."
             }
           }
         }
