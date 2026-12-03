@@ -885,24 +885,21 @@
       });
     }
 
-    // Render legenda fasce dinamica sotto il grafico
+    // Render legenda fasce dinamica sotto il grafico (stesso colore di sfondo delle fasce nel grafico, senza valori kPa)
     const bandsEl = document.getElementById('bands-legend');
     if (bandsEl) {
       bandsEl.innerHTML = '';
       (cropCfg.fasce || []).forEach((f) => {
-        const rangeTxt =
-          f.vpd_max !== null
-            ? `${f.vpd_min.toFixed(1).replace('.', ',')}–${f.vpd_max.toFixed(1).replace('.', ',')} kPa`
-            : `> ${f.vpd_min.toFixed(1).replace('.', ',')} kPa`;
         const act = (f.azioni_suolo && f.azioni_suolo[soilKey]) || { titolo: f.stato_traspirativo };
-        const isOutOfZoom = f.vpd_min >= yMax;
         const div = document.createElement('div');
-        div.className = `band-chip${isOutOfZoom ? ' is-above-zoom' : ''}`;
+        div.className = 'band-chip';
+        div.style.background = f.colore_rgba_sfondo || '#f8fafc';
+        div.style.borderColor = f.colore_hex || 'var(--border-light)';
         div.innerHTML = `
           <span class="band-dot" style="background:${f.colore_hex};"></span>
           <div class="band-chip-body">
             <span class="band-chip-title">${act.titolo}</span>
-            <span class="band-chip-range">${rangeTxt} • ${f.stato_traspirativo}</span>
+            <span class="band-chip-range">${f.stato_traspirativo}</span>
           </div>
         `;
         bandsEl.appendChild(div);
@@ -1157,6 +1154,13 @@
   document.addEventListener('DOMContentLoaded', () => {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+      window.addEventListener('pagehide', () => {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/__shutdown');
+        }
+      });
     }
     bindEvents();
     setupPwaInstall();
