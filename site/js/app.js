@@ -625,20 +625,12 @@
       STATE.chart = null;
     }
 
-    // Gestione scorrimento orizzontale su smartphone quando si sceglie -7gg + Prev.
-    const isMobileScrollable = isMobile && STATE.timeframe === 'full';
-    if (isMobileScrollable) {
-      const approxDays = Math.max(8, Math.ceil(series.length / 24));
-      const targetPx = Math.max(660, approxDays * 74);
-      outer.classList.add('is-scrollable');
-      wrapper.style.width = `${targetPx}px`;
-      scrollHint.classList.add('visible');
-    } else {
-      outer.classList.remove('is-scrollable');
-      wrapper.style.width = '100%';
-      outer.scrollLeft = 0;
-      scrollHint.classList.remove('visible');
-    }
+    // Vista compatta in schermata su tutte le finestre temporali (nessuno scorrimento orizzontale su -7gg)
+    const isMobileScrollable = false;
+    outer.classList.remove('is-scrollable');
+    wrapper.style.width = '100%';
+    outer.scrollLeft = 0;
+    scrollHint.classList.remove('visible');
 
     // Precalcola gli indici esatti dei tick sull'asse X centrati a mezzogiorno (zero tagli ai bordi, zero sovrapposizioni)
     const allowedTickIndices = new Set();
@@ -766,7 +758,11 @@
           minRotation: 0,
           autoSkip: false,
           padding: 5,
-          font: { family: 'Plus Jakarta Sans', size: isMobile ? 9.5 : 10.5, weight: '700' },
+          font: {
+            family: 'Plus Jakarta Sans',
+            size: isMobile ? (STATE.timeframe === 'full' ? 8.5 : 9.5) : 10.5,
+            weight: '700'
+          },
           color: '#334155',
           callback(val) {
             const ts = labels[val];
@@ -783,6 +779,9 @@
                 return [`${dayLbl} 12h`, `${dd}/${mo}`];
               }
               return hhmm;
+            }
+            if (isMobile && STATE.timeframe === 'full') {
+              return [dayLbl, dd];
             }
             return [dayLbl, `${dd}/${mo}`];
           }
@@ -808,7 +807,7 @@
       };
     }
 
-    const pointRadiusBase = series.length > 96 ? 0 : 1.5;
+    const pointRadiusBase = 0;
 
     STATE.chart = new Chart(canvas.getContext('2d'), {
       type: 'line',
@@ -818,14 +817,14 @@
           {
             label: 'Tendenza Diurna (10:00–19:00)',
             data: diurnalTrend.values,
-            borderColor: '#e11d48',
+            borderColor: '#1e293b',
             backgroundColor: '#ffffff',
-            borderWidth: isMobile ? 2.6 : 2.8,
+            borderWidth: isMobile ? 3.2 : 3.4,
             pointRadius: (ctx) => (diurnalTrend.values[ctx.dataIndex] !== null ? (isMobile ? 4.5 : 5) : 0),
             pointHoverRadius: 0,
             pointBackgroundColor: '#ffffff',
-            pointBorderColor: '#e11d48',
-            pointBorderWidth: 2.4,
+            pointBorderColor: '#1e293b',
+            pointBorderWidth: 2.5,
             tension: 0.25,
             spanGaps: true,
             order: 0
@@ -833,14 +832,14 @@
           {
             label: 'Rilevato Centralina CFR',
             data: realValues,
-            borderColor: '#0f172a',
-            backgroundColor: '#0f172a',
-            borderWidth: isMobile ? 2.0 : 2.2,
-            pointRadius: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? 4.2 : pointRadiusBase),
+            borderColor: 'rgba(100, 116, 139, 0.52)',
+            backgroundColor: 'rgba(100, 116, 139, 0.52)',
+            borderWidth: isMobile ? 1.3 : 1.5,
+            pointRadius: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? 3.5 : pointRadiusBase),
             pointHoverRadius: 0,
-            pointBackgroundColor: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? '#ffffff' : '#0f172a'),
-            pointBorderColor: '#0f172a',
-            pointBorderWidth: 2,
+            pointBackgroundColor: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? '#ffffff' : 'rgba(100, 116, 139, 0.52)'),
+            pointBorderColor: '#475569',
+            pointBorderWidth: 1.6,
             tension: 0.24,
             spanGaps: true,
             order: 1
@@ -848,15 +847,15 @@
           {
             label: 'Previsione Open-Meteo (+2gg)',
             data: forecastValues,
-            borderColor: '#4f46e5',
-            backgroundColor: '#4f46e5',
-            borderWidth: isMobile ? 2.0 : 2.2,
-            borderDash: [6, 4],
-            pointRadius: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? 4.2 : pointRadiusBase),
+            borderColor: 'rgba(99, 102, 241, 0.48)',
+            backgroundColor: 'rgba(99, 102, 241, 0.48)',
+            borderWidth: isMobile ? 1.3 : 1.5,
+            borderDash: [4, 4],
+            pointRadius: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? 3.5 : pointRadiusBase),
             pointHoverRadius: 0,
-            pointBackgroundColor: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? '#ffffff' : '#4f46e5'),
-            pointBorderColor: '#4f46e5',
-            pointBorderWidth: 2,
+            pointBackgroundColor: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? '#ffffff' : 'rgba(99, 102, 241, 0.48)'),
+            pointBorderColor: '#6366f1',
+            pointBorderWidth: 1.6,
             tension: 0.24,
             spanGaps: true,
             order: 2
