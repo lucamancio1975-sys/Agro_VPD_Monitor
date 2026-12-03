@@ -124,7 +124,7 @@ def render_active_html(client: Dict) -> str:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css?v=1.5">
+  <link rel="stylesheet" href="../../css/style.css?v=1.6">
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -185,6 +185,41 @@ def render_active_html(client: Dict) -> str:
         </div>
       </section>
 
+      <!-- Grafico Interattivo Continuo (-3gg / -7gg Reali CFR + Previsioni +2gg Open-Meteo) -->
+      <section class="section-card">
+        <div class="section-head chart-head">
+          <div>
+            <div class="section-title">📈 Andamento VPD e Previsioni (+2gg)</div>
+          </div>
+          <div class="timeframe-pills">
+            <button type="button" class="tf-pill" data-tf="full">-7gg + Prev.</button>
+            <button type="button" class="tf-pill active" data-tf="5d">-3gg + Prev.</button>
+            <button type="button" class="tf-pill" data-tf="today">Oggi + Prev.</button>
+          </div>
+        </div>
+
+        <div class="chart-legend-strip">
+          <div class="chart-legend-lines">
+            <span><span class="line-sample-solid"></span>Reale CFR</span>
+            <span><span class="line-sample-dashed"></span>Prev. +2gg</span>
+            <span><span class="line-sample-trend"></span>Tendenza diurna (10–19)</span>
+          </div>
+          <span class="chart-scale-badge" id="chart-scale-badge">Scala auto</span>
+        </div>
+
+        <div class="chart-scroll-hint" id="chart-scroll-hint">
+          <span>↔️ Scorri a sinistra per i 7 giorni</span>
+        </div>
+
+        <div class="chart-scroll-outer" id="chart-scroll-outer">
+          <div class="chart-wrapper" id="chart-wrapper">
+            <canvas id="vpd-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="bands-legend" id="bands-legend"></div>
+      </section>
+
       <!-- Hero Card Neutro: VPD Istantaneo + Tendenza 3 Giorni + Indicazione Diurna -->
       <section class="hero-card">
         <div class="hero-banner" id="hero-banner">
@@ -235,42 +270,6 @@ def render_active_html(client: Dict) -> str:
         </div>
       </section>
 
-      <!-- Grafico Interattivo Continuo (-7gg Reali CFR + Previsioni +2gg Open-Meteo) -->
-      <section class="section-card">
-        <div class="section-head chart-head">
-          <div>
-            <div class="section-title">📈 Andamento VPD e Previsioni (+2gg)</div>
-          </div>
-          <div class="timeframe-pills">
-            <button type="button" class="tf-pill" data-tf="full">-7gg + Prev.</button>
-            <button type="button" class="tf-pill active" data-tf="5d">-3gg + Prev.</button>
-            <button type="button" class="tf-pill" data-tf="today">Oggi + Prev.</button>
-          </div>
-        </div>
-
-        <div class="chart-legend-strip">
-          <div class="chart-legend-lines">
-            <span><span class="line-sample-solid"></span>Reale CFR</span>
-            <span><span class="line-sample-dashed"></span>Prev. +2gg</span>
-          </div>
-          <span class="chart-scale-badge" id="chart-scale-badge">Scala auto</span>
-        </div>
-
-        <div class="chart-touch-bar" id="chart-touch-bar"></div>
-        <div class="chart-scroll-hint" id="chart-scroll-hint">
-          <span>↔️ Scorri a sinistra per i 7 giorni</span>
-          <span>Tocca per dettagli</span>
-        </div>
-
-        <div class="chart-scroll-outer" id="chart-scroll-outer">
-          <div class="chart-wrapper" id="chart-wrapper">
-            <canvas id="vpd-chart"></canvas>
-          </div>
-        </div>
-
-        <div class="bands-legend" id="bands-legend"></div>
-      </section>
-
       <!-- Nota Agronomica Suolo & Coltura -->
       <div class="agro-note-box" id="agro-note-box"></div>
     </main>
@@ -280,7 +279,7 @@ def render_active_html(client: Dict) -> str:
     </footer>
   </div>
 
-  <script src="../../js/app.js?v=1.5"></script>
+  <script src="../../js/app.js?v=1.6"></script>
 </body>
 </html>
 """
@@ -359,7 +358,7 @@ def render_client_manifest(client: Dict) -> str:
 
 
 def render_client_sw(token: str) -> str:
-    return f"""const CACHE_NAME = 'agro-vpd-{token}-v1.5';
+    return f"""const CACHE_NAME = 'agro-vpd-{token}-v1.6';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {{

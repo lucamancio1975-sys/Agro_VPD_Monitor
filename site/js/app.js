@@ -34,7 +34,6 @@
     soil: CLIENT.defaultSoil,
     crop: CLIENT.defaultCrop,
     timeframe: getDefaultTimeframe(), // '5d' (-3gg + Oggi + 2gg) sempre predefinito all'apertura
-    selectedPointIdx: null,
     chart: null,
     hiddenSince: null,
     deferredInstallPrompt: null,
@@ -211,7 +210,6 @@
     STATE.soil = CLIENT.defaultSoil;
     STATE.crop = CLIENT.defaultCrop;
     STATE.timeframe = getDefaultTimeframe();
-    STATE.selectedPointIdx = null;
     syncTimeframePills();
     populateDropdowns();
     renderAll();
@@ -513,16 +511,13 @@
       scrollHint = document.createElement('div');
       scrollHint.className = 'chart-scroll-hint';
       scrollHint.id = 'chart-scroll-hint';
-      scrollHint.innerHTML = '<span>↔️ Scorri col dito a sinistra per esplorare tutti i 7 giorni</span><span>Tocca la curva per i dettagli</span>';
+      scrollHint.innerHTML = '<span>↔️ Scorri a sinistra per esplorare tutti i 7 giorni</span>';
       outer.parentNode.insertBefore(scrollHint, outer);
     }
 
-    let touchBar = document.getElementById('chart-touch-bar');
-    if (!touchBar) {
-      touchBar = document.createElement('div');
-      touchBar.className = 'chart-touch-bar';
-      touchBar.id = 'chart-touch-bar';
-      outer.parentNode.insertBefore(touchBar, scrollHint);
+    const touchBar = document.getElementById('chart-touch-bar');
+    if (touchBar) {
+      touchBar.remove();
     }
 
     const legendStrip = outer.parentNode.querySelector('.chart-legend-strip');
@@ -533,42 +528,40 @@
       legendStrip.appendChild(badge);
     }
 
-    return { canvas, wrapper, outer, scrollHint, touchBar };
+    return { canvas, wrapper, outer, scrollHint };
   }
 
-  function updateTouchBar(rec, cropCfg, soilKey, isPinnedSelection, curTs) {
-    const touchBar = document.getElementById('chart-touch-bar');
-    if (!touchBar || !rec) return;
+  /**
+   * Calcola la linea di tendenza VPD diurno (fascia 10:00–19:00) per ogni giorno nella serie.
+   * Ancora la media giornaliera al punto centrale della fascia diurna (preferibilmente 14:00 o 15:00).
+   */
+  function computeDiurnalTrendSeries(series) {
+    const byDate = new Map();
+    series.forEach((r, idx) => {
+      const ymd = r.ts.slice(0, 10);
+      const hh = parseInt(r.ts.slice(11, 13), 10);
+      if (hh >= 10 && hh <= 19) {
+        if (!byDate.has(ymd)) byDate.set(ymd, []);
+        byDate.get(ymd).push({ idx, hh, vpd: r.vpd });
+      }
+    });
 
-    const band = getBandForVpd(cropCfg, rec.vpd);
-    const act = (band && band.azioni_suolo && band.azioni_suolo[soilKey]) || {
-      titolo: band ? band.stato_traspirativo : '-'
-    };
-    const hex = band ? band.colore_hex : '#475569';
-    const isReal = rec.s === 'R';
-    const foreLabel = curTs && rec.ts <= curTs ? '🌤️ Stima Open-Meteo' : '🌤️ Previsione';
-    const srcBadge = isReal
-      ? '<span class="touch-src-pill is-real">📡 Reale CFR</span>'
-      : `<span class="touch-src-pill is-fore">${foreLabel}</span>`;
-    const hintSuffix = isPinnedSelection
-      ? ''
-      : '<span class="touch-tap-hint">👆 Tocca il grafico per cambiare ora</span>';
+    const values = new Array(series.length).fill(null);
+    const points = [];
 
-    touchBar.style.borderLeftColor = hex;
-    touchBar.innerHTML = `
-      <div class="touch-row-top">
-        <div class="touch-ts-wrap">
-          <span class="touch-ts">${formatTsShort(rec.ts)}</span>
-          ${srcBadge}
-        </div>
-        <span class="touch-vpd" style="color:${hex};">${rec.vpd.toFixed(2).replace('.', ',')} <small>kPa</small></span>
-      </div>
-      <div class="touch-row-bot">
-        <span class="touch-meteo">🌡️ ${rec.t.toFixed(1).replace('.', ',')}°C &nbsp;•&nbsp; 💧 UR ${rec.rh.toFixed(0)}%</span>
-        <span class="touch-action" style="color:${hex};">${act.titolo}</span>
-      </div>
-      ${hintSuffix}
-    `;
+    byDate.forEach((items, ymd) => {
+      if (!items.length) return;
+      const avg = items.reduce((acc, it) => acc + it.vpd, 0) / items.length;
+      // Scegli il punto centrale della fascia 10-19 (14:00 o 15:00, altrimenti mediano)
+      let anchor = items.find((it) => it.hh === 14) || items.find((it) => it.hh === 15);
+      if (!anchor) {
+        anchor = items[Math.floor(items.length / 2)];
+      }
+      values[anchor.idx] = avg;
+      points.push({ idx: anchor.idx, avg, date: ymd });
+    });
+
+    return { values, points };
   }
 
   function renderChart(stData, cropCfg, soilKey) {
@@ -623,9 +616,6 @@
       Boolean(effectiveCur && effectiveCur.is_fallback) ||
       (series[currentIdx] && series[currentIdx].s === 'F');
 
-    STATE.selectedPointIdx = currentIdx;
-    updateTouchBar(series[currentIdx], cropCfg, soilKey, false, curTs);
-
     const realValues = series.map((r) => (r.s === 'R' ? r.vpd : null));
     const forecastValues = series.map((r, idx) => {
       if (r.s === 'F') return r.vpd;
@@ -633,6 +623,7 @@
       if (idx === lastRealIdx) return r.vpd;
       return null;
     });
+    const diurnalTrend = computeDiurnalTrendSeries(series);
 
     // Auto-Zoom intelligente asse Y
     const { yMax, stepSize, isZoomed } = computeAutoZoomY(series, cropCfg);
@@ -754,43 +745,46 @@
         ctx.restore();
       },
       afterDatasetsDraw(chart) {
-        const selIdx = STATE.selectedPointIdx;
-        if (selIdx === null || selIdx < 0 || selIdx >= series.length) return;
         const { ctx, chartArea, scales } = chart;
         if (!chartArea || !scales.x || !scales.y) return;
 
-        const rec = series[selIdx];
-        const xPx = scales.x.getPixelForValue(selIdx);
-        const yPx = scales.y.getPixelForValue(rec.vpd);
-        if (xPx < chartArea.left || xPx > chartArea.right) return;
-
-        const band = getBandForVpd(cropCfg, rec.vpd);
-        const accentHex = band ? band.colore_hex : '#0284c7';
-
+        // Etichette numeriche pulite sui punti della linea di tendenza diurna (10:00–19:00)
         ctx.save();
-        if (selIdx !== currentIdx) {
+        ctx.font = `800 ${isMobile ? 9.5 : 10.5}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        diurnalTrend.points.forEach((pt) => {
+          const xPx = scales.x.getPixelForValue(pt.idx);
+          const yPx = scales.y.getPixelForValue(pt.avg);
+          if (xPx < chartArea.left + 8 || xPx > chartArea.right - 8) return;
+
+          const txt = pt.avg.toFixed(2).replace('.', ',');
+          const tw = ctx.measureText(txt).width + 8;
+          const th = 15;
+          // Posiziona la pillola sopra il pallino (o sotto se troppo vicina al bordo superiore)
+          const preferAbove = yPx - th - 7 >= chartArea.top + 18;
+          const boxY = preferAbove ? yPx - th - 7 : yPx + 7;
+          const boxX = Math.min(
+            Math.max(chartArea.left + 2, xPx - tw / 2),
+            chartArea.right - tw - 2
+          );
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.strokeStyle = 'rgba(225, 29, 72, 0.45)';
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.setLineDash([2, 2]);
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
-          ctx.lineWidth = 1.2;
-          ctx.moveTo(xPx, chartArea.top + 22);
-          ctx.lineTo(xPx, chartArea.bottom);
+          if (ctx.roundRect) {
+            ctx.roundRect(boxX, boxY, tw, th, 4);
+          } else {
+            ctx.rect(boxX, boxY, tw, th);
+          }
+          ctx.fill();
           ctx.stroke();
-        }
 
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.arc(xPx, yPx, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.fill();
-        ctx.lineWidth = 2.6;
-        ctx.strokeStyle = accentHex;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(xPx, yPx, 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = accentHex;
-        ctx.fill();
+          ctx.fillStyle = '#be123c';
+          ctx.fillText(txt, boxX + tw / 2, boxY + th / 2 + 0.5);
+        });
         ctx.restore();
       }
     };
@@ -870,21 +864,7 @@
       };
     }
 
-    const handlePointSelect = (_evt, activeEls, chart) => {
-      if (!activeEls || !activeEls.length) return;
-      const idx = activeEls[0].index;
-      if (idx !== STATE.selectedPointIdx && series[idx]) {
-        STATE.selectedPointIdx = idx;
-        updateTouchBar(series[idx], cropCfg, soilKey, true, curTs);
-        chart.draw();
-      }
-    };
-
-    const chartEvents = isMobileScrollable
-      ? ['click', 'mousemove', 'mouseout']
-      : ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'];
-
-    const pointRadiusBase = series.length > 96 ? 0 : 2.2;
+    const pointRadiusBase = series.length > 96 ? 0 : 1.5;
 
     STATE.chart = new Chart(canvas.getContext('2d'), {
       type: 'line',
@@ -892,33 +872,50 @@
         labels,
         datasets: [
           {
+            label: 'Tendenza Diurna (10:00–19:00)',
+            data: diurnalTrend.values,
+            borderColor: '#e11d48',
+            backgroundColor: '#ffffff',
+            borderWidth: isMobile ? 2.6 : 2.8,
+            pointRadius: (ctx) => (diurnalTrend.values[ctx.dataIndex] !== null ? (isMobile ? 4.5 : 5) : 0),
+            pointHoverRadius: 0,
+            pointBackgroundColor: '#ffffff',
+            pointBorderColor: '#e11d48',
+            pointBorderWidth: 2.4,
+            tension: 0.25,
+            spanGaps: true,
+            order: 0
+          },
+          {
             label: 'Rilevato Centralina CFR',
             data: realValues,
             borderColor: '#0f172a',
             backgroundColor: '#0f172a',
-            borderWidth: isMobile ? 2.2 : 2.4,
-            pointRadius: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? 4.5 : pointRadiusBase),
-            pointHoverRadius: isMobile ? 0 : 5,
+            borderWidth: isMobile ? 2.0 : 2.2,
+            pointRadius: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? 4.2 : pointRadiusBase),
+            pointHoverRadius: 0,
             pointBackgroundColor: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? '#ffffff' : '#0f172a'),
             pointBorderColor: '#0f172a',
             pointBorderWidth: 2,
             tension: 0.24,
-            spanGaps: true
+            spanGaps: true,
+            order: 1
           },
           {
             label: 'Previsione Open-Meteo (+2gg)',
             data: forecastValues,
             borderColor: '#4f46e5',
             backgroundColor: '#4f46e5',
-            borderWidth: isMobile ? 2.2 : 2.3,
+            borderWidth: isMobile ? 2.0 : 2.2,
             borderDash: [6, 4],
-            pointRadius: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? 4.5 : pointRadiusBase),
-            pointHoverRadius: isMobile ? 0 : 5,
+            pointRadius: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? 4.2 : pointRadiusBase),
+            pointHoverRadius: 0,
             pointBackgroundColor: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? '#ffffff' : '#4f46e5'),
             pointBorderColor: '#4f46e5',
             pointBorderWidth: 2,
             tension: 0.24,
-            spanGaps: true
+            spanGaps: true,
+            order: 2
           }
         ]
       },
@@ -926,48 +923,10 @@
         responsive: true,
         maintainAspectRatio: false,
         animation: { duration: 220 },
-        events: chartEvents,
-        onHover: handlePointSelect,
-        onClick: handlePointSelect,
-        interaction: {
-          mode: 'index',
-          intersect: false
-        },
+        events: [],
         plugins: {
           legend: { display: false },
-          tooltip: {
-            enabled: !isMobile,
-            backgroundColor: 'rgba(15, 23, 42, 0.94)',
-            titleFont: { family: 'Plus Jakarta Sans', size: 12, weight: '700' },
-            bodyFont: { family: 'Plus Jakarta Sans', size: 12 },
-            padding: 11,
-            displayColors: false,
-            callbacks: {
-              title(items) {
-                if (!items.length) return '';
-                const idx = items[0].dataIndex;
-                const rec = series[idx];
-                const src =
-                  rec.s === 'R'
-                    ? '📡 Rilevato CFR'
-                    : rec.ts <= curTs
-                    ? '🌤️ Stima Open-Meteo'
-                    : '🌤️ Previsione Open-Meteo';
-                return `${formatTsShort(rec.ts)}  •  ${src}`;
-              },
-              label(item) {
-                if (item.datasetIndex === 1 && item.dataIndex === lastRealIdx) return null;
-                const rec = series[item.dataIndex];
-                const band = getBandForVpd(cropCfg, rec.vpd);
-                const act = (band && band.azioni_suolo && band.azioni_suolo[soilKey]) || { titolo: '' };
-                return [
-                  `VPD: ${rec.vpd.toFixed(2)} kPa (${band ? band.stato_traspirativo : ''})`,
-                  `Temp: ${rec.t.toFixed(1)} °C   |   UR: ${rec.rh.toFixed(0)} %`,
-                  `Indicazione: ${act.titolo}`
-                ];
-              }
-            }
-          }
+          tooltip: { enabled: false }
         },
         scales: scalesCfg
       },

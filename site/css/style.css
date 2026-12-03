@@ -691,97 +691,28 @@ body {
   margin-right: 4px;
 }
 
-/* BARRA INTERATTIVA DI LETTURA AL TOCCO */
-.chart-touch-bar {
-  background: #f8fafc;
-  border: 1px solid var(--border-strong);
-  border-left: 4px solid #0284c7;
-  border-radius: 10px;
-  padding: 7px 10px;
-  margin-bottom: 8px;
+.line-sample-trend {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  background: #e11d48;
+  vertical-align: middle;
+  margin-right: 4px;
+  border-radius: 2px;
+  position: relative;
 }
 
-.touch-row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.touch-ts-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.touch-ts {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--text-main);
-  white-space: nowrap;
-}
-
-.touch-src-pill {
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.touch-src-pill.is-real {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-.touch-src-pill.is-fore {
-  background: #eef2ff;
-  color: #4338ca;
-}
-
-.touch-vpd {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.96rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.touch-vpd small {
-  font-size: 0.68rem;
-  font-weight: 700;
-}
-
-.touch-row-bot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 2px;
-  font-size: 0.72rem;
-}
-
-.touch-meteo {
-  font-weight: 600;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.touch-action {
-  font-weight: 800;
-  text-align: right;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.touch-tap-hint {
-  display: block;
-  margin-top: 3px;
-  font-size: 0.66rem;
-  font-weight: 600;
-  color: var(--text-muted);
+.line-sample-trend::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  background: #ffffff;
+  border: 2px solid #e11d48;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
 }
 
 /* SCROLL ORIZZONTALE FLUIDO PER VISTA -7 GIORNI SU SMARTPHONE */
