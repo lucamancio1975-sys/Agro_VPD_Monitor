@@ -124,7 +124,7 @@ def render_active_html(client: Dict) -> str:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css?v=2.6">
+  <link rel="stylesheet" href="../../css/style.css?v=2.7">
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -238,8 +238,7 @@ def render_active_html(client: Dict) -> str:
           <!-- Box Media Diurna Odierna (09:00-19:00: reali passati + prev. Open-Meteo) -->
           <div class="trend-panel">
             <div class="trend-header-row">
-              <span class="trend-main-badge" id="trend-main-badge">VPD DIURNO ODIERNO (09:00–19:00)</span>
-              <span class="trend-window-note" id="trend-window-note">Reali + Previsione</span>
+              <span class="trend-main-badge" id="trend-main-badge">Indicazioni VPD diurno odierno (09:00-19:00)</span>
             </div>
             <div class="trend-today-row" id="trend-today-row">
               <div class="trend-today-val-wrap">
@@ -281,7 +280,7 @@ def render_active_html(client: Dict) -> str:
     </footer>
   </div>
 
-  <script src="../../js/app.js?v=2.6"></script>
+  <script src="../../js/app.js?v=2.7"></script>
 </body>
 </html>
 """
@@ -360,7 +359,7 @@ def render_client_manifest(client: Dict) -> str:
 
 
 def render_client_sw(token: str) -> str:
-    return f"""const CACHE_NAME = 'agro-vpd-{token}-v2.6';
+    return f"""const CACHE_NAME = 'agro-vpd-{token}-v2.7';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {{

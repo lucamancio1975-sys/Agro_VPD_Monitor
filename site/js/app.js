@@ -319,22 +319,11 @@
     }
 
     if (rows.length === 0) {
-      return { date: targetDate, avgVpd: null, note: 'Dati non disponibili' };
+      return { date: targetDate, avgVpd: null };
     }
 
     const avgVpd = rows.reduce((acc, r) => acc + r.vpd, 0) / rows.length;
-    const realRows = rows.filter((r) => r.s === 'R');
-    const foreRows = rows.filter((r) => r.s === 'F');
-
-    let note = 'Reali 09:00–19:00';
-    if (realRows.length > 0 && foreRows.length > 0) {
-      const lastRealHH = realRows[realRows.length - 1].ts.slice(11, 16);
-      note = `Reali 09:00–${lastRealHH} + Prev. fino alle 19:00`;
-    } else if (realRows.length === 0) {
-      note = 'Prev. Open-Meteo 09:00–19:00';
-    }
-
-    return { date: targetDate, avgVpd, note };
+    return { date: targetDate, avgVpd };
   }
 
   function renderForecastCards(cropCfg, soilKey, hourly, refDateStr) {
@@ -894,10 +883,7 @@
       const focusBand = getBandForVpd(cropCfg, focusVpd);
 
       const trendBadgeEl = document.getElementById('trend-main-badge');
-      if (trendBadgeEl) trendBadgeEl.textContent = 'VPD DIURNO ODIERNO (09:00–19:00)';
-
-      const windowNoteEl = document.getElementById('trend-window-note');
-      if (windowNoteEl) windowNoteEl.textContent = todayDiurnal.note;
+      if (trendBadgeEl) trendBadgeEl.textContent = 'Indicazioni VPD diurno odierno (09:00-19:00)';
 
       const todayValEl = document.getElementById('trend-today-val');
       if (todayValEl) {
