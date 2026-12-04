@@ -354,39 +354,21 @@ body {
   color: #94a3b8;
 }
 
-.trend-days-strip {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-}
-
-.trend-day-pill {
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 9px;
-  padding: 7px 8px;
-  text-align: center;
-}
-
-.trend-day-pill.is-focus {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.34);
-}
-
-.trend-day-lbl {
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #cbd5e1;
-  display: block;
-  margin-bottom: 3px;
-}
-
-.trend-day-val-row {
+.trend-today-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+
+.trend-today-val-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
 }
 
 .trend-band-dot {
@@ -394,14 +376,34 @@ body {
   height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
+  align-self: center;
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55);
 }
 
-.trend-day-val {
+.trend-today-val {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.88rem;
+  font-size: 1.18rem;
   font-weight: 800;
   color: #ffffff;
+}
+
+.trend-today-unit {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.trend-today-state {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
 }
 
 /* BOX CONSIGLIO IRRIGUO DIURNO */
@@ -449,10 +451,19 @@ body {
   display: block;
 }
 
+.metrics-header {
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-light);
+  padding: 7px 12px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
 .metrics-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  divide-x: 1px solid var(--border-light);
+  grid-template-columns: repeat(2, 1fr);
   background: #ffffff;
 }
 

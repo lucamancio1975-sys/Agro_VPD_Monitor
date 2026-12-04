@@ -302,107 +302,39 @@
     return baseCur;
   }
 
-  function addDaysYmd(y, m, d, deltaDays) {
-    const dt = new Date(y, m - 1, d + deltaDays);
-    const yy = dt.getFullYear();
-    const mm = String(dt.getMonth() + 1).padStart(2, '0');
-    const dd = String(dt.getDate()).padStart(2, '0');
-    return `${yy}-${mm}-${dd}`;
-  }
-
-  function computeDaytimeAvgVpd(hourly, ymdStr) {
-    const dayRows = hourly.filter((r) => r.ts.startsWith(ymdStr));
-    if (!dayRows.length) return null;
-    const daytime = dayRows.filter((r) => {
-      const hh = parseInt(r.ts.slice(11, 13), 10);
-      return hh >= 10 && hh <= 17;
-    });
-    const sample = daytime.length > 0 ? daytime : dayRows;
-    const sum = sample.reduce((acc, r) => acc + r.vpd, 0);
-    return sum / sample.length;
-  }
-
-  function computeThreeDayTrend(hourly) {
+  function computeTodayDiurnalVpd(hourly, fallbackDateStr) {
     const clk = getRomeClock();
-    // Finestra 1: 00:00 - 19:00 -> Ieri, Oggi (focus), Domani
-    // Finestra 2: 19:01 - 00:00 -> Oggi, Domani (focus), Dopodomani
-    const isNightShift = clk.totalMinutes >= 19 * 60 + 1;
-
-    const days = isNightShift
-      ? [
-          { date: addDaysYmd(clk.year, clk.month, clk.day, 0), label: 'Oggi', isFocus: false },
-          { date: addDaysYmd(clk.year, clk.month, clk.day, 1), label: 'Domani', isFocus: true },
-          { date: addDaysYmd(clk.year, clk.month, clk.day, 2), label: 'Dopodom.', isFocus: false }
-        ]
-      : [
-          { date: addDaysYmd(clk.year, clk.month, clk.day, -1), label: 'Ieri', isFocus: false },
-          { date: addDaysYmd(clk.year, clk.month, clk.day, 0), label: 'Oggi', isFocus: true },
-          { date: addDaysYmd(clk.year, clk.month, clk.day, 1), label: 'Domani', isFocus: false }
-        ];
-
-    days.forEach((dObj) => {
-      dObj.avgVpd = computeDaytimeAvgVpd(hourly, dObj.date);
-    });
-
-    const v0 = days[0].avgVpd;
-    const v1 = days[1].avgVpd;
-    const v2 = days[2].avgVpd;
-
-    let slope = 0;
-    if (v0 !== null && v1 !== null && v2 !== null) {
-      slope = 0.45 * (v1 - v0) + 0.55 * (v2 - v1);
-    } else if (v1 !== null && v2 !== null) {
-      slope = v2 - v1;
-    } else if (v0 !== null && v1 !== null) {
-      slope = v1 - v0;
-    }
-
-    let trendBadge = '➡️ TENDENZA VPD: STABILE';
-    if (slope >= 0.15) {
-      trendBadge = '📈 TENDENZA VPD: IN AUMENTO';
-    } else if (slope <= -0.15) {
-      trendBadge = '📉 TENDENZA VPD: IN CALO';
-    }
-
-    return {
-      isNightShift,
-      days,
-      focusDay: days[1],
-      trendBadge,
-      adviceKicker: isNightShift
-        ? 'INDICAZIONE IRRIGUA PER DOMANI (DIURNO)'
-        : 'INDICAZIONE IRRIGUA PER OGGI (DIURNO)'
-    };
-  }
-
-  function computeTargetDayKpi(cropKey, cropCfg, hourly, targetDateStr, targetLabel) {
-    const dayRows = hourly.filter((r) => r.ts.startsWith(targetDateStr));
-    if (dayRows.length === 0) {
-      return { label: 'KPI Coltura', val: '-', sub: targetLabel };
-    }
-
-    const kpiCfg = cropCfg.kpi_consigliato || {};
-    if (cropKey === 'pomodoro_industria') {
-      const thr = kpiCfg.soglia_vpd_kpa || 0.6;
-      const activeHours = dayRows.filter((r) => r.vpd > thr).length;
-      return {
-        label: `Ore VPD > ${thr} kPa`,
-        val: `${activeHours} h`,
-        sub: `${targetLabel} (reali + prev.)`
-      };
-    } else {
-      const daytime = dayRows.filter((r) => {
+    const filterDayWindow = (ymd) =>
+      hourly.filter((r) => {
+        if (!r.ts.startsWith(ymd)) return false;
         const hh = parseInt(r.ts.slice(11, 13), 10);
-        return hh >= 10 && hh <= 17;
+        return hh >= 9 && hh <= 19;
       });
-      const target = daytime.length > 0 ? daytime : dayRows;
-      const avg = target.reduce((acc, r) => acc + r.vpd, 0) / target.length;
-      return {
-        label: 'Media 10:00-17:00',
-        val: `${avg.toFixed(2)} kPa`,
-        sub: `${targetLabel} (soglia ${kpiCfg.soglia_vpd_kpa || '-'})`
-      };
+
+    let targetDate = clk.ymd;
+    let rows = filterDayWindow(targetDate);
+    if (rows.length === 0 && fallbackDateStr) {
+      targetDate = fallbackDateStr;
+      rows = filterDayWindow(targetDate);
     }
+
+    if (rows.length === 0) {
+      return { date: targetDate, avgVpd: null, note: 'Dati non disponibili' };
+    }
+
+    const avgVpd = rows.reduce((acc, r) => acc + r.vpd, 0) / rows.length;
+    const realRows = rows.filter((r) => r.s === 'R');
+    const foreRows = rows.filter((r) => r.s === 'F');
+
+    let note = 'Reali 09:00–19:00';
+    if (realRows.length > 0 && foreRows.length > 0) {
+      const lastRealHH = realRows[realRows.length - 1].ts.slice(11, 16);
+      note = `Reali 09:00–${lastRealHH} + Prev. fino alle 19:00`;
+    } else if (realRows.length === 0) {
+      note = 'Prev. Open-Meteo 09:00–19:00';
+    }
+
+    return { date: targetDate, avgVpd, note };
   }
 
   function renderForecastCards(cropCfg, soilKey, hourly, refDateStr) {
@@ -956,34 +888,33 @@
       const vpdValEl = document.getElementById('hero-vpd-num');
       if (vpdValEl) vpdValEl.textContent = cur.vpd.toFixed(2);
 
-      // Calcolo Tendenza 3 Giorni (00:00-19:00 -> Ieri/Oggi/Domani | 19:01-00:00 -> Oggi/Domani/Dopodomani)
-      const trend = computeThreeDayTrend(stData.hourly);
-      const trendBadgeEl = document.getElementById('trend-main-badge');
-      if (trendBadgeEl) trendBadgeEl.textContent = trend.trendBadge;
+      // Media VPD diurna odierna (09:00-19:00: dati reali passati + previsione Open-Meteo)
+      const todayDiurnal = computeTodayDiurnalVpd(stData.hourly, cur.ts ? cur.ts.slice(0, 10) : null);
+      const focusVpd = todayDiurnal.avgVpd !== null ? todayDiurnal.avgVpd : cur.vpd;
+      const focusBand = getBandForVpd(cropCfg, focusVpd);
 
-      const stripEl = document.getElementById('trend-days-strip');
-      if (stripEl) {
-        stripEl.innerHTML = '';
-        trend.days.forEach((dObj) => {
-          const dBand = dObj.avgVpd !== null ? getBandForVpd(cropCfg, dObj.avgVpd) : null;
-          const dotColor = dBand ? dBand.colore_hex : '#64748b';
-          const valStr = dObj.avgVpd !== null ? `${dObj.avgVpd.toFixed(2)}` : 'N.D.';
-          const pill = document.createElement('div');
-          pill.className = `trend-day-pill${dObj.isFocus ? ' is-focus' : ''}`;
-          pill.innerHTML = `
-            <span class="trend-day-lbl">${dObj.label}</span>
-            <div class="trend-day-val-row">
-              <span class="trend-band-dot" style="background:${dotColor};"></span>
-              <span class="trend-day-val">${valStr} <small style="font-size:0.68rem;font-weight:600;color:#cbd5e1;">kPa</small></span>
-            </div>
-          `;
-          stripEl.appendChild(pill);
-        });
+      const trendBadgeEl = document.getElementById('trend-main-badge');
+      if (trendBadgeEl) trendBadgeEl.textContent = 'VPD DIURNO ODIERNO (09:00–19:00)';
+
+      const windowNoteEl = document.getElementById('trend-window-note');
+      if (windowNoteEl) windowNoteEl.textContent = todayDiurnal.note;
+
+      const todayValEl = document.getElementById('trend-today-val');
+      if (todayValEl) {
+        todayValEl.textContent = todayDiurnal.avgVpd !== null ? todayDiurnal.avgVpd.toFixed(2).replace('.', ',') : 'N.D.';
       }
 
-      // Il consiglio irriguo si basa SEMPRE sul fabbisogno diurno (10:00-17:00) del giorno focus, mai sul buio notturno
-      const focusVpd = trend.focusDay.avgVpd !== null ? trend.focusDay.avgVpd : cur.vpd;
-      const focusBand = getBandForVpd(cropCfg, focusVpd);
+      const todayDotEl = document.getElementById('trend-today-dot');
+      if (todayDotEl) {
+        todayDotEl.style.background = focusBand ? focusBand.colore_hex : '#64748b';
+      }
+
+      const todayStateEl = document.getElementById('trend-today-state');
+      if (todayStateEl) {
+        todayStateEl.textContent = focusBand ? focusBand.stato_traspirativo : 'N.D.';
+      }
+
+      // Il consiglio irriguo si basa sulla media diurna odierna 09:00-19:00
       const action = (focusBand && focusBand.azioni_suolo && focusBand.azioni_suolo[STATE.soil]) || {
         titolo: 'N.D.',
         dettaglio: ''
@@ -994,7 +925,7 @@
         adviceBox.style.borderLeftColor = focusBand.colore_hex;
       }
       const adviceKicker = document.getElementById('hero-advice-kicker');
-      if (adviceKicker) adviceKicker.textContent = trend.adviceKicker;
+      if (adviceKicker) adviceKicker.textContent = 'INDICAZIONE IRRIGUA PER OGGI (DIURNO 09:00–19:00)';
 
       const actTitleEl = document.getElementById('hero-action-title');
       if (actTitleEl) actTitleEl.textContent = action.titolo;
@@ -1012,19 +943,14 @@
         }
       }
 
+      const metricsHeaderEl = document.getElementById('metrics-header');
+      if (metricsHeaderEl) {
+        const refHour = cur.ts ? cur.ts.slice(11, 16) : '';
+        metricsHeaderEl.textContent = `Dati riferiti all'ora precedente alla visualizzazione${refHour ? ` (ore ${refHour})` : ''}`;
+      }
+
       document.getElementById('val-temp').textContent = `${cur.t.toFixed(1)} °C`;
       document.getElementById('val-rh').textContent = `${cur.rh.toFixed(0)} %`;
-
-      const kpi = computeTargetDayKpi(
-        STATE.crop,
-        cropCfg,
-        stData.hourly,
-        trend.focusDay.date,
-        trend.focusDay.label
-      );
-      document.getElementById('lbl-kpi').textContent = kpi.label;
-      document.getElementById('val-kpi').textContent = kpi.val;
-      document.getElementById('sub-kpi').textContent = kpi.sub;
     }
 
     renderChart(stData, cropCfg, STATE.soil);

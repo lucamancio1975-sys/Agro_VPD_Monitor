@@ -124,7 +124,7 @@ def render_active_html(client: Dict) -> str:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css?v=2.5">
+  <link rel="stylesheet" href="../../css/style.css?v=2.6">
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -235,13 +235,20 @@ def render_active_html(client: Dict) -> str:
             <span class="hero-source-tag" id="hero-source-tag">Caricamento...</span>
           </div>
 
-          <!-- Box Tendenza 3 Giorni (Media Diurna 10:00-17:00) -->
+          <!-- Box Media Diurna Odierna (09:00-19:00: reali passati + prev. Open-Meteo) -->
           <div class="trend-panel">
             <div class="trend-header-row">
-              <span class="trend-main-badge" id="trend-main-badge">➡️ TENDENZA VPD: ...</span>
-              <span class="trend-window-note">Media diurna 10:00–17:00</span>
+              <span class="trend-main-badge" id="trend-main-badge">VPD DIURNO ODIERNO (09:00–19:00)</span>
+              <span class="trend-window-note" id="trend-window-note">Reali + Previsione</span>
             </div>
-            <div class="trend-days-strip" id="trend-days-strip"></div>
+            <div class="trend-today-row" id="trend-today-row">
+              <div class="trend-today-val-wrap">
+                <span class="trend-band-dot" id="trend-today-dot"></span>
+                <span class="trend-today-val" id="trend-today-val">--</span>
+                <span class="trend-today-unit">kPa</span>
+              </div>
+              <span class="trend-today-state" id="trend-today-state">--</span>
+            </div>
           </div>
 
           <!-- Consiglio Operativo Irriguo (basato sul giorno di riferimento diurno, mai sul buio notturno) -->
@@ -252,21 +259,15 @@ def render_active_html(client: Dict) -> str:
           </div>
         </div>
         <div class="fallback-notice" id="fallback-notice"></div>
+        <div class="metrics-header" id="metrics-header">Dati riferiti all'ora precedente alla visualizzazione</div>
         <div class="metrics-strip">
           <div class="metric-cell">
             <div class="metric-lbl">Temperatura</div>
             <div class="metric-val" id="val-temp">-- °C</div>
-            <div class="metric-sub">Ultima ora</div>
           </div>
           <div class="metric-cell">
             <div class="metric-lbl">Umidità Rel.</div>
             <div class="metric-val" id="val-rh">-- %</div>
-            <div class="metric-sub">Ultima ora</div>
-          </div>
-          <div class="metric-cell">
-            <div class="metric-lbl" id="lbl-kpi">KPI Coltura</div>
-            <div class="metric-val" id="val-kpi">--</div>
-            <div class="metric-sub" id="sub-kpi">Giorno rif.</div>
           </div>
         </div>
       </section>
@@ -280,7 +281,7 @@ def render_active_html(client: Dict) -> str:
     </footer>
   </div>
 
-  <script src="../../js/app.js?v=2.5"></script>
+  <script src="../../js/app.js?v=2.6"></script>
 </body>
 </html>
 """
@@ -359,7 +360,7 @@ def render_client_manifest(client: Dict) -> str:
 
 
 def render_client_sw(token: str) -> str:
-    return f"""const CACHE_NAME = 'agro-vpd-{token}-v2.5';
+    return f"""const CACHE_NAME = 'agro-vpd-{token}-v2.6';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {{
