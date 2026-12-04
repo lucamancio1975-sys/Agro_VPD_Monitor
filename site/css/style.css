@@ -705,39 +705,11 @@ body {
   margin-bottom: 9px;
 }
 
-.trend-sample-segment {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 38px;
-  height: 10px;
-  position: relative;
+.trend-sample-wave {
+  display: block;
+  width: 48px;
+  height: 20px;
   flex-shrink: 0;
-}
-
-.trend-sample-segment::before {
-  content: '';
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  top: 50%;
-  height: 3px;
-  background: #1e293b;
-  transform: translateY(-50%);
-}
-
-.trend-sample-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid #1e293b;
-  position: relative;
-  z-index: 1;
-}
-
-.trend-sample-segment {
-  justify-content: space-between;
 }
 
 /* SCROLL ORIZZONTALE FLUIDO PER VISTA -7 GIORNI SU SMARTPHONE */
