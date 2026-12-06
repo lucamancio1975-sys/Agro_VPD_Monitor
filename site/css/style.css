@@ -785,7 +785,7 @@ body {
   overflow-x: auto;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
-  padding: 5px 2px 6px;
+  padding: 6px 5px 8px;
   scrollbar-width: thin;
 }
 
@@ -803,25 +803,26 @@ body {
 }
 
 .band-chip.is-active-today {
-  border-width: 2px;
-  animation: activeBandPulse 2.2s ease-in-out infinite;
+  border: 2.5px solid #eab308 !important;
+  animation: activeBandPulse 1.8s ease-in-out infinite;
 }
 
 @keyframes activeBandPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 var(--band-glow, rgba(15, 23, 42, 0.25));
-    filter: brightness(1);
+    border-color: #ca8a04;
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.25);
   }
   50% {
-    box-shadow: 0 0 0 4px var(--band-glow, rgba(15, 23, 42, 0.25));
-    filter: brightness(1.06);
+    border-color: #facc15;
+    box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.58);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .band-chip.is-active-today {
     animation: none;
-    box-shadow: 0 0 0 2px var(--band-glow, rgba(15, 23, 42, 0.25));
+    border-color: #eab308 !important;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
   }
 }
 
