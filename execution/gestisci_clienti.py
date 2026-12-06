@@ -124,7 +124,7 @@ def render_active_html(client: Dict) -> str:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css?v=2.7">
+  <link rel="stylesheet" href="../../css/style.css?v=2.8">
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -204,7 +204,7 @@ def render_active_html(client: Dict) -> str:
             <circle cx="17" cy="4.5" r="2.6" fill="#ffffff" stroke="#1e293b" stroke-width="1.9"/>
             <circle cx="31" cy="15.5" r="2.6" fill="#ffffff" stroke="#1e293b" stroke-width="1.9"/>
           </svg>
-          <span>andamento VPD diurno</span>
+          <span>Tendenza Media VPD diurno</span>
         </div>
 
         <div class="chart-scroll-hint" id="chart-scroll-hint">
@@ -280,7 +280,7 @@ def render_active_html(client: Dict) -> str:
     </footer>
   </div>
 
-  <script src="../../js/app.js?v=2.7"></script>
+  <script src="../../js/app.js?v=2.8"></script>
 </body>
 </html>
 """
@@ -359,7 +359,7 @@ def render_client_manifest(client: Dict) -> str:
 
 
 def render_client_sw(token: str) -> str:
-    return f"""const CACHE_NAME = 'agro-vpd-{token}-v2.7';
+    return f"""const CACHE_NAME = 'agro-vpd-{token}-v2.8';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {{

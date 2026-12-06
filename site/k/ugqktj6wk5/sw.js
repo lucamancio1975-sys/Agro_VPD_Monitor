@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agro-vpd-ugqktj6wk5-v2.7';
+const CACHE_NAME = 'agro-vpd-ugqktj6wk5-v2.8';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {
