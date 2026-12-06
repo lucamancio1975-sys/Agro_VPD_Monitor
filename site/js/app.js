@@ -1262,9 +1262,6 @@
     const realRh = series.map((r) => (r.s === 'R' ? r.rh : null));
     const foreRh = series.map((r, idx) => (r.s === 'F' || idx === lastRealIdx ? r.rh : null));
 
-    const realTempValid = realTemp.filter((v) => v !== null);
-    const minRealT = realTempValid.length ? Math.min(...realTempValid) : null;
-    const maxRealT = realTempValid.length ? Math.max(...realTempValid) : null;
     const allTemp = series.map((r) => r.t);
     const allTempMin = Math.min(...allTemp);
     const allTempMax = Math.max(...allTemp);
@@ -1289,10 +1286,7 @@
     // Aggiorna riepilogo e badge
     const sumTempEl = document.getElementById('meteo-sum-temp');
     if (sumTempEl) {
-      sumTempEl.textContent =
-        minRealT !== null
-          ? `${minRealT.toFixed(0)}/${maxRealT.toFixed(0)} °C`
-          : '--';
+      sumTempEl.textContent = effectiveCur ? `${effectiveCur.t.toFixed(1).replace('.', ',')} °C` : '--';
     }
     const sumRhEl = document.getElementById('meteo-sum-rh');
     if (sumRhEl) {
@@ -1301,6 +1295,11 @@
     const sumRainEl = document.getElementById('meteo-sum-rain');
     if (sumRainEl) {
       sumRainEl.textContent = `${totRain.toFixed(1).replace('.', ',')} mm`;
+    }
+    const sumDisclaimerEl = document.getElementById('meteo-sum-disclaimer');
+    if (sumDisclaimerEl) {
+      const refHour = effectiveCur && effectiveCur.ts ? effectiveCur.ts.slice(11, 16) : '';
+      sumDisclaimerEl.textContent = `I dati attuali si riferiscono all'ora precedente alla visualizzazione${refHour ? ` (ore ${refHour})` : ''}`;
     }
 
     const tempRangeBadge = document.getElementById('badge-temp-range');
