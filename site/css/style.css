@@ -921,28 +921,32 @@ body {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px dashed var(--border-strong);
+  display: flex;
+  justify-content: center;
 }
 
 .btn-go-meteo {
-  width: 100%;
-  display: flex;
+  width: auto;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-  color: #ffffff;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #eab308 0%, #d49b1a 100%);
+  color: #0f172a;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 800;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: none;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1.5px solid #a16207;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
-  transition: transform 0.12s ease;
+  box-shadow: 0 3px 9px rgba(161, 98, 7, 0.22);
+  transition: transform 0.12s ease, filter 0.12s ease;
 }
 
 .btn-go-meteo:active {
-  transform: scale(0.99);
+  transform: scale(0.98);
+  filter: brightness(0.95);
 }
 
 .btn-go-meteo-arrow {
