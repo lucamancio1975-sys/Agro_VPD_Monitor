@@ -34,7 +34,9 @@
     soil: CLIENT.defaultSoil,
     crop: CLIENT.defaultCrop,
     timeframe: getDefaultTimeframe(), // '5d' (-3gg + Oggi + 2gg) sempre predefinito all'apertura
+    activeView: 'vpd',
     chart: null,
+    meteoCharts: { temp: null, rh: null, rain: null },
     hiddenSince: null,
     deferredInstallPrompt: null,
     lastIsMobile: isMobileViewport()
@@ -135,6 +137,9 @@
 
       populateDropdowns();
       renderAll();
+      if (STATE.activeView === 'meteo') {
+        renderMeteoDashboard();
+      }
 
       if (showNotification) {
         showToast('Dati meteo e VPD aggiornati!');
@@ -157,17 +162,20 @@
 
   function populateDropdowns() {
     const selStation = document.getElementById('sel-station');
+    const selStationMeteo = document.getElementById('sel-station-meteo');
     const selCrop = document.getElementById('sel-crop');
     const selSoil = document.getElementById('sel-soil');
 
-    if (selStation && selStation.options.length === 0 && STATE.dataset) {
-      STATE.dataset.stations_list.forEach((st) => {
-        const opt = document.createElement('option');
-        opt.value = st.id;
-        opt.textContent = `${st.name}`;
-        selStation.appendChild(opt);
-      });
-    }
+    [selStation, selStationMeteo].forEach((sel) => {
+      if (sel && sel.options.length === 0 && STATE.dataset) {
+        STATE.dataset.stations_list.forEach((st) => {
+          const opt = document.createElement('option');
+          opt.value = st.id;
+          opt.textContent = `${st.name}`;
+          sel.appendChild(opt);
+        });
+      }
+    });
 
     if (selCrop && selCrop.options.length === 0 && STATE.vpdConfig) {
       Object.entries(STATE.vpdConfig.colture).forEach(([key, val]) => {
@@ -199,6 +207,7 @@
     }
 
     if (selStation) selStation.value = STATE.station;
+    if (selStationMeteo) selStationMeteo.value = STATE.station;
     if (selCrop) selCrop.value = STATE.crop;
     if (selSoil) selSoil.value = STATE.soil;
   }
@@ -209,11 +218,44 @@
     });
   }
 
+  function applyActiveViewDom(targetView) {
+    const viewVpd = document.getElementById('view-vpd');
+    const viewMeteo = document.getElementById('view-meteo');
+    if (viewVpd) viewVpd.hidden = targetView !== 'vpd';
+    if (viewMeteo) viewMeteo.hidden = targetView !== 'meteo';
+  }
+
+  function switchView(targetView, pushHistory = true) {
+    STATE.activeView = targetView;
+    applyActiveViewDom(targetView);
+
+    try {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } catch (_) {
+      window.scrollTo(0, 0);
+    }
+
+    if (targetView === 'meteo') {
+      const selMeteo = document.getElementById('sel-station-meteo');
+      if (selMeteo) selMeteo.value = STATE.station;
+      if (pushHistory && window.history && window.history.pushState) {
+        window.history.pushState({ view: 'meteo' }, '');
+      }
+      renderMeteoDashboard();
+    } else {
+      const selMain = document.getElementById('sel-station');
+      if (selMain) selMain.value = STATE.station;
+      renderAll();
+    }
+  }
+
   function resetToClientDefaults(notify = false) {
     STATE.station = CLIENT.defaultStation;
     STATE.soil = CLIENT.defaultSoil;
     STATE.crop = CLIENT.defaultCrop;
     STATE.timeframe = getDefaultTimeframe();
+    STATE.activeView = 'vpd';
+    applyActiveViewDom('vpd');
     syncTimeframePills();
     populateDropdowns();
     renderAll();
@@ -961,6 +1003,461 @@
     }
   }
 
+  function destroyMeteoCharts() {
+    ['temp', 'rh', 'rain'].forEach((k) => {
+      if (STATE.meteoCharts[k]) {
+        STATE.meteoCharts[k].destroy();
+        STATE.meteoCharts[k] = null;
+      }
+    });
+  }
+
+  function computeDynamicRainScale(maxMm) {
+    if (maxMm <= 0) return { yMax: 5, stepSize: 1 };
+    if (maxMm <= 0.5) return { yMax: 1.0, stepSize: 0.2 };
+    if (maxMm <= 1.5) return { yMax: 2.0, stepSize: 0.5 };
+    if (maxMm <= 4) return { yMax: Math.ceil(maxMm * 1.25), stepSize: 1 };
+    if (maxMm <= 10) return { yMax: Math.ceil((maxMm * 1.2) / 2) * 2, stepSize: 2 };
+    if (maxMm <= 25) return { yMax: Math.ceil((maxMm * 1.2) / 5) * 5, stepSize: 5 };
+    return { yMax: Math.ceil((maxMm * 1.18) / 10) * 10, stepSize: 10 };
+  }
+
+  function computeNiceTempScale(values) {
+    const valid = values.filter((v) => v !== null && v !== undefined && !Number.isNaN(v));
+    if (!valid.length) return { yMin: 0, yMax: 30, stepSize: 5 };
+    const minVal = Math.min(...valid);
+    const maxVal = Math.max(...valid);
+    const span = maxVal - minVal;
+    const stepSize = span <= 14 ? 2 : 5;
+    let yMin = Math.floor((minVal - 1.5) / stepSize) * stepSize;
+    let yMax = Math.ceil((maxVal + 1.5) / stepSize) * stepSize;
+    if (yMax <= yMin) yMax = yMin + stepSize;
+    return { yMin, yMax, stepSize };
+  }
+
+  function buildMeteoGridPlugin(labels, currentIdx, isMobile, showZeroLine) {
+    return {
+      id: 'meteoGridLines',
+      beforeDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.x || !scales.y) return;
+
+        ctx.save();
+        if (showZeroLine && scales.y.min < 0 && scales.y.max > 0) {
+          const yZero = scales.y.getPixelForValue(0);
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(14, 165, 233, 0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.moveTo(chartArea.left, yZero);
+          ctx.lineTo(chartArea.right, yZero);
+          ctx.stroke();
+        }
+
+        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.22)';
+        ctx.lineWidth = 1;
+        labels.forEach((ts, idx) => {
+          if (idx > 0 && ts.slice(11, 16) === '00:00') {
+            const xMidnight = scales.x.getPixelForValue(idx);
+            if (xMidnight >= chartArea.left && xMidnight <= chartArea.right) {
+              ctx.beginPath();
+              ctx.moveTo(xMidnight, chartArea.top);
+              ctx.lineTo(xMidnight, chartArea.bottom);
+              ctx.stroke();
+            }
+          }
+        });
+
+        if (currentIdx >= 0 && currentIdx < labels.length - 1) {
+          const xNow = scales.x.getPixelForValue(currentIdx);
+          if (xNow >= chartArea.left && xNow <= chartArea.right) {
+            ctx.beginPath();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = '#4f46e5';
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(xNow, chartArea.top);
+            ctx.lineTo(xNow, chartArea.bottom);
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#4f46e5';
+            ctx.font = '700 9px "Plus Jakarta Sans", sans-serif';
+            const tagTxt = isMobile ? 'ORA → PREV' : 'ORA → PREV.';
+            const tw = ctx.measureText(tagTxt).width + 10;
+            const bx = Math.min(Math.max(chartArea.left + 2, xNow - tw / 2), chartArea.right - tw - 2);
+            ctx.beginPath();
+            if (ctx.roundRect) {
+              ctx.roundRect(bx, chartArea.top + 3, tw, 15, 4);
+            } else {
+              ctx.rect(bx, chartArea.top + 3, tw, 15);
+            }
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(tagTxt, bx + 5, chartArea.top + 13.5);
+          }
+        }
+        ctx.restore();
+      }
+    };
+  }
+
+  function buildMeteoLineChart(canvasId, cfg) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return null;
+    const {
+      labels,
+      realSeries,
+      foreSeries,
+      realColor,
+      yMin,
+      yMax,
+      stepSize,
+      unitSuffix,
+      currentIdx,
+      isCurrentFallback,
+      allowedTickIndices,
+      todayPrefix,
+      isMobile,
+      showZeroLine
+    } = cfg;
+
+    return new Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Reale CFR',
+            data: realSeries,
+            borderColor: realColor,
+            backgroundColor: realColor,
+            borderWidth: isMobile ? 1.9 : 2.1,
+            pointRadius: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? 4.3 : 0),
+            pointHoverRadius: 0,
+            pointBackgroundColor: (ctx) => (!isCurrentFallback && ctx.dataIndex === currentIdx ? '#facc15' : realColor),
+            pointBorderColor: '#1e293b',
+            pointBorderWidth: 1.8,
+            tension: 0.24,
+            spanGaps: true
+          },
+          {
+            label: 'Prev. Open-Meteo',
+            data: foreSeries,
+            borderColor: '#6366f1',
+            backgroundColor: '#6366f1',
+            borderWidth: isMobile ? 1.8 : 2.0,
+            borderDash: [5, 4],
+            pointRadius: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? 4.3 : 0),
+            pointHoverRadius: 0,
+            pointBackgroundColor: (ctx) => (isCurrentFallback && ctx.dataIndex === currentIdx ? '#facc15' : '#6366f1'),
+            pointBorderColor: '#1e293b',
+            pointBorderWidth: 1.8,
+            tension: 0.24,
+            spanGaps: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 200 },
+        events: [],
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: false }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { color: '#cbd5e1' },
+            afterBuildTicks(axis) {
+              if (allowedTickIndices.size > 0) {
+                axis.ticks = Array.from(allowedTickIndices).map((idx) => ({ value: idx }));
+              }
+            },
+            ticks: {
+              maxRotation: 0,
+              minRotation: 0,
+              autoSkip: false,
+              padding: 4,
+              font: {
+                family: 'Plus Jakarta Sans',
+                size: isMobile ? 8.5 : 10,
+                weight: '700'
+              },
+              color: '#334155',
+              callback(val) {
+                const ts = labels[val];
+                if (!ts) return '';
+                const ymd = ts.slice(0, 10);
+                const dt = parseTs(ts);
+                const dd = String(dt.getDate()).padStart(2, '0');
+                const mo = String(dt.getMonth() + 1).padStart(2, '0');
+                const dayLbl = ymd === todayPrefix ? 'OGGI' : GIORNI_BREVE[dt.getDay()];
+                return isMobile ? [dayLbl, dd] : [dayLbl, `${dd}/${mo}`];
+              }
+            }
+          },
+          y: {
+            min: yMin,
+            max: yMax,
+            grid: { color: 'rgba(148, 163, 184, 0.2)' },
+            border: { display: false },
+            ticks: {
+              stepSize,
+              padding: 4,
+              font: { family: 'JetBrains Mono', size: isMobile ? 9.5 : 10, weight: '700' },
+              color: '#334155',
+              callback: (v) => `${v}${unitSuffix}`
+            }
+          }
+        }
+      },
+      plugins: [buildMeteoGridPlugin(labels, currentIdx, isMobile, showZeroLine)]
+    });
+  }
+
+  function renderMeteoDashboard() {
+    if (!STATE.dataset) return;
+    const stData = STATE.dataset.stations[STATE.station];
+    if (!stData) return;
+
+    const series = stData.hourly || [];
+    if (series.length === 0) return;
+
+    destroyMeteoCharts();
+
+    const isMobile = isMobileViewport();
+    const clk = getRomeClock();
+    const effectiveCur = resolveEffectiveCurrent(stData);
+    const curTs = (effectiveCur && effectiveCur.ts) || stData.last_real_ts || series[series.length - 1].ts;
+    const todayPrefix = curTs ? curTs.slice(0, 10) : clk.ymd;
+
+    const labels = series.map((r) => r.ts);
+    let lastRealIdx = -1;
+    series.forEach((r, idx) => {
+      if (r.s === 'R') lastRealIdx = idx;
+    });
+
+    let currentIdx = -1;
+    series.forEach((r, idx) => {
+      if (r.ts <= curTs) currentIdx = idx;
+    });
+    if (currentIdx < 0) currentIdx = lastRealIdx >= 0 ? lastRealIdx : 0;
+    const isCurrentFallback =
+      Boolean(effectiveCur && effectiveCur.is_fallback) ||
+      (series[currentIdx] && series[currentIdx].s === 'F');
+
+    const allowedTickIndices = new Set();
+    labels.forEach((ts, idx) => {
+      if (ts.slice(11, 16) === '12:00') {
+        allowedTickIndices.add(idx);
+      }
+    });
+
+    // Serie Temperatura e Umidità Relativa (-7gg reali CFR + Prev. +2gg Open-Meteo)
+    const realTemp = series.map((r) => (r.s === 'R' ? r.t : null));
+    const foreTemp = series.map((r, idx) => (r.s === 'F' || idx === lastRealIdx ? r.t : null));
+    const realRh = series.map((r) => (r.s === 'R' ? r.rh : null));
+    const foreRh = series.map((r, idx) => (r.s === 'F' || idx === lastRealIdx ? r.rh : null));
+
+    const realTempValid = realTemp.filter((v) => v !== null);
+    const minRealT = realTempValid.length ? Math.min(...realTempValid) : null;
+    const maxRealT = realTempValid.length ? Math.max(...realTempValid) : null;
+    const allTemp = series.map((r) => r.t);
+    const allTempMin = Math.min(...allTemp);
+    const allTempMax = Math.max(...allTemp);
+
+    const realRhValid = realRh.filter((v) => v !== null);
+    const minRealRh = realRhValid.length ? Math.min(...realRhValid) : null;
+    const maxRealRh = realRhValid.length ? Math.max(...realRhValid) : null;
+
+    // Aggregazione Piovosità giornaliera rilevata (CFR s === 'R')
+    const rainByDay = new Map();
+    series.forEach((r) => {
+      if (r.s !== 'R') return;
+      const ymd = r.ts.slice(0, 10);
+      const val = typeof r.rain === 'number' && !Number.isNaN(r.rain) ? r.rain : 0;
+      rainByDay.set(ymd, (rainByDay.get(ymd) || 0) + val);
+    });
+    const rainDates = Array.from(rainByDay.keys()).sort();
+    const rainValues = rainDates.map((d) => Number(rainByDay.get(d).toFixed(2)));
+    const totRain = rainValues.reduce((acc, v) => acc + v, 0);
+    const maxDayRain = rainValues.length ? Math.max(...rainValues) : 0;
+
+    // Aggiorna riepilogo e badge
+    const sumTempEl = document.getElementById('meteo-sum-temp');
+    if (sumTempEl) {
+      sumTempEl.textContent =
+        minRealT !== null
+          ? `${minRealT.toFixed(0)}/${maxRealT.toFixed(0)} °C`
+          : '--';
+    }
+    const sumRhEl = document.getElementById('meteo-sum-rh');
+    if (sumRhEl) {
+      sumRhEl.textContent = effectiveCur ? `${effectiveCur.rh.toFixed(0)}%` : '--';
+    }
+    const sumRainEl = document.getElementById('meteo-sum-rain');
+    if (sumRainEl) {
+      sumRainEl.textContent = `${totRain.toFixed(1).replace('.', ',')} mm`;
+    }
+
+    const tempRangeBadge = document.getElementById('badge-temp-range');
+    if (tempRangeBadge) {
+      tempRangeBadge.textContent = `Min ${allTempMin.toFixed(1).replace('.', ',')}° / Max ${allTempMax.toFixed(1).replace('.', ',')}°`;
+    }
+    const rhRangeBadge = document.getElementById('badge-rh-range');
+    if (rhRangeBadge) {
+      rhRangeBadge.textContent =
+        minRealRh !== null
+          ? `${minRealRh.toFixed(0)}% – ${maxRealRh.toFixed(0)}%`
+          : '0% – 100%';
+    }
+    const rainTotalBadge = document.getElementById('badge-rain-total');
+    if (rainTotalBadge) {
+      rainTotalBadge.textContent = `Tot. ${totRain.toFixed(1).replace('.', ',')} mm`;
+    }
+    const rainNoteEl = document.getElementById('meteo-rain-note');
+    if (rainNoteEl) {
+      rainNoteEl.textContent =
+        totRain <= 0
+          ? 'Nessuna precipitazione rilevata negli ultimi 7 giorni (0,0 mm)'
+          : `Cumulata giornaliera rilevata CFR • picco ${maxDayRain.toFixed(1).replace('.', ',')} mm/g`;
+    }
+
+    const tempScale = computeNiceTempScale(allTemp);
+    STATE.meteoCharts.temp = buildMeteoLineChart('meteo-temp-chart', {
+      labels,
+      realSeries: realTemp,
+      foreSeries: foreTemp,
+      realColor: '#ea580c',
+      yMin: tempScale.yMin,
+      yMax: tempScale.yMax,
+      stepSize: tempScale.stepSize,
+      unitSuffix: '°',
+      currentIdx,
+      isCurrentFallback,
+      allowedTickIndices,
+      todayPrefix,
+      isMobile,
+      showZeroLine: true
+    });
+
+    STATE.meteoCharts.rh = buildMeteoLineChart('meteo-rh-chart', {
+      labels,
+      realSeries: realRh,
+      foreSeries: foreRh,
+      realColor: '#0284c7',
+      yMin: 0,
+      yMax: 100,
+      stepSize: 20,
+      unitSuffix: '%',
+      currentIdx,
+      isCurrentFallback,
+      allowedTickIndices,
+      todayPrefix,
+      isMobile,
+      showZeroLine: false
+    });
+
+    // Grafico 3: Piovosità a barre giornaliere con scala dinamica
+    const rainCanvas = document.getElementById('meteo-rain-chart');
+    if (rainCanvas) {
+      const rainScale = computeDynamicRainScale(maxDayRain);
+      const rainLabels = rainDates.map((ymd) => {
+        const dt = parseTs(`${ymd} 12:00`);
+        const dd = String(dt.getDate()).padStart(2, '0');
+        const mo = String(dt.getMonth() + 1).padStart(2, '0');
+        const dayLbl = ymd === todayPrefix ? 'OGGI' : GIORNI_BREVE[dt.getDay()];
+        return isMobile ? [dayLbl, dd] : [dayLbl, `${dd}/${mo}`];
+      });
+
+      const rainBarLabelsPlugin = {
+        id: 'rainBarLabels',
+        afterDatasetsDraw(chart) {
+          const { ctx, chartArea } = chart;
+          const meta = chart.getDatasetMeta(0);
+          if (!meta || !meta.data) return;
+          ctx.save();
+          ctx.font = `800 ${isMobile ? 9.5 : 10.5}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillStyle = '#1e40af';
+
+          meta.data.forEach((bar, idx) => {
+            const val = rainValues[idx];
+            if (!val || val <= 0) return;
+            const txt = val.toFixed(1).replace('.', ',');
+            const yPos = Math.max(chartArea.top + 11, bar.y - 3);
+            ctx.fillText(txt, bar.x, yPos);
+          });
+          ctx.restore();
+        }
+      };
+
+      STATE.meteoCharts.rain = new Chart(rainCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: rainLabels,
+          datasets: [
+            {
+              label: 'Pioggia (mm)',
+              data: rainValues,
+              backgroundColor: 'rgba(37, 99, 235, 0.78)',
+              borderColor: '#1d4ed8',
+              borderWidth: 1.2,
+              borderRadius: { topLeft: 5, topRight: 5, bottomLeft: 0, bottomRight: 0 },
+              maxBarThickness: 34
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 200 },
+          events: [],
+          layout: { padding: { top: 16 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: '#cbd5e1' },
+              ticks: {
+                maxRotation: 0,
+                minRotation: 0,
+                autoSkip: false,
+                font: {
+                  family: 'Plus Jakarta Sans',
+                  size: isMobile ? 8.5 : 10,
+                  weight: '700'
+                },
+                color: '#334155'
+              }
+            },
+            y: {
+              min: 0,
+              max: rainScale.yMax,
+              grid: { color: 'rgba(148, 163, 184, 0.22)' },
+              border: { display: false },
+              ticks: {
+                stepSize: rainScale.stepSize,
+                padding: 4,
+                font: { family: 'JetBrains Mono', size: isMobile ? 9.5 : 10, weight: '700' },
+                color: '#334155',
+                callback: (v) => Number(v).toFixed(rainScale.stepSize < 1 ? 1 : 0).replace('.', ',')
+              }
+            }
+          }
+        },
+        plugins: [rainBarLabelsPlugin]
+      });
+    }
+  }
+
   function setupPwaInstall() {
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
@@ -1007,7 +1504,30 @@
   function bindEvents() {
     document.getElementById('sel-station')?.addEventListener('change', (e) => {
       STATE.station = e.target.value;
+      const selMeteo = document.getElementById('sel-station-meteo');
+      if (selMeteo) selMeteo.value = STATE.station;
       renderAll();
+    });
+    document.getElementById('sel-station-meteo')?.addEventListener('change', (e) => {
+      STATE.station = e.target.value;
+      const selMain = document.getElementById('sel-station');
+      if (selMain) selMain.value = STATE.station;
+      renderMeteoDashboard();
+    });
+    document.getElementById('btn-go-meteo')?.addEventListener('click', () => {
+      switchView('meteo', true);
+    });
+    document.getElementById('btn-back-vpd')?.addEventListener('click', () => {
+      if (window.history && window.history.state && window.history.state.view === 'meteo') {
+        window.history.back();
+      } else {
+        switchView('vpd', false);
+      }
+    });
+    window.addEventListener('popstate', () => {
+      if (STATE.activeView === 'meteo') {
+        switchView('vpd', false);
+      }
     });
     document.getElementById('sel-crop')?.addEventListener('change', (e) => {
       STATE.crop = e.target.value;
@@ -1047,11 +1567,15 @@
         if (nowMobile !== STATE.lastIsMobile) {
           STATE.lastIsMobile = nowMobile;
           if (STATE.dataset && STATE.vpdConfig) {
-            renderChart(
-              STATE.dataset.stations[STATE.station],
-              STATE.vpdConfig.colture[STATE.crop],
-              STATE.soil
-            );
+            if (STATE.activeView === 'meteo') {
+              renderMeteoDashboard();
+            } else {
+              renderChart(
+                STATE.dataset.stations[STATE.station],
+                STATE.vpdConfig.colture[STATE.crop],
+                STATE.soil
+              );
+            }
           }
         }
       }, 180);

@@ -916,3 +916,190 @@ body {
   opacity: 1;
 }
 
+/* PERCORSO SECONDARIO: DATI CLIMATICI */
+.meteo-nav-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.btn-go-meteo {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+  transition: transform 0.12s ease;
+}
+
+.btn-go-meteo:active {
+  transform: scale(0.99);
+}
+
+.btn-go-meteo-arrow {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.meteo-view[hidden] {
+  display: none !important;
+}
+
+.meteo-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.btn-back-vpd {
+  background: #f1f5f9;
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 7px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.btn-back-vpd:active {
+  background: #e2e8f0;
+}
+
+.meteo-view-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.meteo-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.meteo-sum-pill {
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+  padding: 7px 6px;
+  text-align: center;
+}
+
+.meteo-sum-lbl {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.meteo-sum-val {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.meteo-chart-card {
+  padding: 13px 12px;
+}
+
+.meteo-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.meteo-range-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.meteo-range-badge.is-rain {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.meteo-legend-mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.meteo-line-solid {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.meteo-line-solid.is-temp {
+  background: #ea580c;
+}
+
+.meteo-line-solid.is-rh {
+  background: #0284c7;
+}
+
+.meteo-line-dashed {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 2.5px dashed #6366f1;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.meteo-rain-note {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.meteo-chart-wrapper {
+  position: relative;
+  height: 225px;
+  width: 100%;
+}
+
+@media (min-width: 680px) {
+  .meteo-chart-wrapper {
+    height: 265px;
+  }
+}
+

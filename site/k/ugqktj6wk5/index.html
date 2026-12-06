@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css?v=2.9">
+  <link rel="stylesheet" href="../../css/style.css?v=3.0">
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -64,6 +64,7 @@
     </div>
 
     <main id="app-main">
+      <div id="view-vpd">
       <!-- 3 Selettori Interattivi (Centralina, Coltura, Terreno) -->
       <section class="controls-card">
         <div class="controls-grid">
@@ -79,6 +80,12 @@
             <label for="sel-soil">🪨 Tipo di Terreno</label>
             <select id="sel-soil"></select>
           </div>
+        </div>
+        <div class="meteo-nav-row">
+          <button type="button" class="btn-go-meteo" id="btn-go-meteo">
+            <span>🌦️ Vai ai dati climatici</span>
+            <span class="btn-go-meteo-arrow">→</span>
+          </button>
         </div>
         <div class="sim-reset-bar" id="sim-reset-bar">
           <span class="sim-badge">🔎 Vista esplorativa attiva (alla riapertura tornerà ai tuoi parametri)</span>
@@ -174,6 +181,76 @@
 
       <!-- Nota Agronomica Suolo & Coltura -->
       <div class="agro-note-box" id="agro-note-box"></div>
+      </div>
+
+      <div id="view-meteo" class="meteo-view" hidden>
+        <section class="controls-card meteo-top-card">
+          <div class="meteo-topbar">
+            <button type="button" class="btn-back-vpd" id="btn-back-vpd">← Torna al VPD</button>
+            <div class="meteo-view-title">Dati Climatici</div>
+          </div>
+          <div class="control-field">
+            <label for="sel-station-meteo">📍 Centralina Meteo</label>
+            <select id="sel-station-meteo"></select>
+          </div>
+          <div class="meteo-summary-strip">
+            <div class="meteo-sum-pill">
+              <span class="meteo-sum-lbl">Temp. 7gg</span>
+              <span class="meteo-sum-val" id="meteo-sum-temp">--</span>
+            </div>
+            <div class="meteo-sum-pill">
+              <span class="meteo-sum-lbl">UR attuale</span>
+              <span class="meteo-sum-val" id="meteo-sum-rh">--</span>
+            </div>
+            <div class="meteo-sum-pill">
+              <span class="meteo-sum-lbl">Pioggia 7gg</span>
+              <span class="meteo-sum-val" id="meteo-sum-rain">--</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Grafico Temperatura (°C): -7gg reali CFR + Prev. +2gg Open-Meteo -->
+        <section class="section-card meteo-chart-card">
+          <div class="meteo-chart-head">
+            <div class="section-title">🌡️ Temperatura (°C)</div>
+            <span class="meteo-range-badge" id="badge-temp-range">--</span>
+          </div>
+          <div class="meteo-legend-mini">
+            <span><span class="meteo-line-solid is-temp"></span>Reale CFR (-7gg)</span>
+            <span><span class="meteo-line-dashed"></span>Prev. Open-Meteo (+2gg)</span>
+          </div>
+          <div class="meteo-chart-wrapper">
+            <canvas id="meteo-temp-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Grafico Umidità Relativa (%): -7gg reali CFR + Prev. +2gg Open-Meteo -->
+        <section class="section-card meteo-chart-card">
+          <div class="meteo-chart-head">
+            <div class="section-title">💧 Umidità Relativa (%)</div>
+            <span class="meteo-range-badge" id="badge-rh-range">--</span>
+          </div>
+          <div class="meteo-legend-mini">
+            <span><span class="meteo-line-solid is-rh"></span>Reale CFR (-7gg)</span>
+            <span><span class="meteo-line-dashed"></span>Prev. Open-Meteo (+2gg)</span>
+          </div>
+          <div class="meteo-chart-wrapper">
+            <canvas id="meteo-rh-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Grafico Piovosità Rilevata (mm): barre giornaliere con scala Y dinamica -->
+        <section class="section-card meteo-chart-card">
+          <div class="meteo-chart-head">
+            <div class="section-title">🌧️ Piovosità Rilevata (mm/giorno)</div>
+            <span class="meteo-range-badge is-rain" id="badge-rain-total">--</span>
+          </div>
+          <div class="meteo-rain-note" id="meteo-rain-note">Cumulata giornaliera rilevata da centralina CFR (ultimi 7 giorni)</div>
+          <div class="meteo-chart-wrapper">
+            <canvas id="meteo-rain-chart"></canvas>
+          </div>
+        </section>
+      </div>
     </main>
 
     <footer class="app-footer">
@@ -181,6 +258,6 @@
     </footer>
   </div>
 
-  <script src="../../js/app.js?v=2.9"></script>
+  <script src="../../js/app.js?v=3.0"></script>
 </body>
 </html>
