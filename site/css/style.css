@@ -778,19 +778,20 @@ body {
 }
 
 .bands-legend {
+  position: relative;
   display: flex;
   gap: 8px;
   margin-top: 8px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 4px;
+  padding: 5px 2px 6px;
   scrollbar-width: thin;
 }
 
 .band-chip {
   flex: 0 0 76%;
-  scroll-snap-align: start;
+  scroll-snap-align: center;
   display: flex;
   align-items: flex-start;
   gap: 7px;
@@ -799,6 +800,29 @@ body {
   padding: 7px 9px;
   border-radius: 9px;
   border: 1px solid var(--border-light);
+}
+
+.band-chip.is-active-today {
+  border-width: 2px;
+  animation: activeBandPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes activeBandPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 var(--band-glow, rgba(15, 23, 42, 0.25));
+    filter: brightness(1);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--band-glow, rgba(15, 23, 42, 0.25));
+    filter: brightness(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band-chip.is-active-today {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--band-glow, rgba(15, 23, 42, 0.25));
+  }
 }
 
 @media (min-width: 680px) {

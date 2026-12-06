@@ -35,6 +35,7 @@
     crop: CLIENT.defaultCrop,
     timeframe: getDefaultTimeframe(), // '5d' (-3gg + Oggi + 2gg) sempre predefinito all'apertura
     activeView: 'vpd',
+    todayBandId: null,
     chart: null,
     meteoCharts: { temp: null, rh: null, rain: null },
     hiddenSince: null,
@@ -91,6 +92,19 @@
       if (minOk && maxOk) return f;
     }
     return cropCfg.fasce[cropCfg.fasce.length - 1];
+  }
+
+  function hexToRgba(hex, alpha) {
+    if (!hex || typeof hex !== 'string') return `rgba(15, 23, 42, ${alpha})`;
+    const clean = hex.replace('#', '').trim();
+    if (clean.length !== 6) return `rgba(15, 23, 42, ${alpha})`;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+      return `rgba(15, 23, 42, ${alpha})`;
+    }
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
   async function fetchJsonResilient(localRelPath, remoteFilename) {
@@ -861,10 +875,14 @@
           titolo: f.stato_traspirativo,
           dettaglio: ''
         };
+        const isActiveToday = Boolean(STATE.todayBandId && f.id === STATE.todayBandId);
         const div = document.createElement('div');
-        div.className = 'band-chip';
+        div.className = isActiveToday ? 'band-chip is-active-today' : 'band-chip';
         div.style.background = f.colore_rgba_sfondo || '#f8fafc';
         div.style.borderColor = f.colore_hex || 'var(--border-light)';
+        if (isActiveToday) {
+          div.style.setProperty('--band-glow', hexToRgba(f.colore_hex, 0.34));
+        }
         div.innerHTML = `
           <span class="band-dot" style="background:${f.colore_hex};"></span>
           <div class="band-chip-body">
@@ -877,6 +895,16 @@
         `;
         bandsEl.appendChild(div);
       });
+
+      const activeChip = bandsEl.querySelector('.band-chip.is-active-today');
+      if (activeChip) {
+        requestAnimationFrame(() => {
+          if (bandsEl.scrollWidth > bandsEl.clientWidth) {
+            const targetLeft = activeChip.offsetLeft - (bandsEl.clientWidth - activeChip.offsetWidth) / 2;
+            bandsEl.scrollLeft = Math.max(0, targetLeft);
+          }
+        });
+      }
     }
   }
 
@@ -923,6 +951,7 @@
       const todayDiurnal = computeTodayDiurnalVpd(stData.hourly, cur.ts ? cur.ts.slice(0, 10) : null);
       const focusVpd = todayDiurnal.avgVpd !== null ? todayDiurnal.avgVpd : cur.vpd;
       const focusBand = getBandForVpd(cropCfg, focusVpd);
+      STATE.todayBandId = focusBand ? focusBand.id : null;
 
       const trendBadgeEl = document.getElementById('trend-main-badge');
       if (trendBadgeEl) trendBadgeEl.textContent = 'Indicazioni VPD diurno odierno (09:00-19:00)';
