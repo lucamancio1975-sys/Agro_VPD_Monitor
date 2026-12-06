@@ -967,19 +967,22 @@ body {
 }
 
 .btn-back-vpd {
-  background: #f1f5f9;
-  border: 1.5px solid var(--border-strong);
-  color: var(--text-main);
+  background: linear-gradient(135deg, #eab308 0%, #d49b1a 100%);
+  border: 1.5px solid #a16207;
+  color: #0f172a;
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 800;
-  padding: 7px 12px;
-  border-radius: 9px;
+  padding: 7px 14px;
+  border-radius: 999px;
   cursor: pointer;
+  box-shadow: 0 3px 9px rgba(161, 98, 7, 0.22);
+  transition: transform 0.12s ease, filter 0.12s ease;
 }
 
 .btn-back-vpd:active {
-  background: #e2e8f0;
+  transform: scale(0.98);
+  filter: brightness(0.95);
 }
 
 .meteo-view-title {
