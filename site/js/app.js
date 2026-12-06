@@ -941,12 +941,17 @@
 
     renderChart(stData, cropCfg, STATE.soil);
 
-    // Box nota agronomica suolo + coltura
+    // Box caratteristiche del terreno (senza Indicatore Chiave Coltura)
     const noteBox = document.getElementById('agro-note-box');
     if (noteBox) {
+      const soilNote =
+        (soilCfg.caratteristica_per_coltura && soilCfg.caratteristica_per_coltura[STATE.crop]) ||
+        soilCfg.caratteristica ||
+        '';
+      const soilNoteHtml = soilNote.replace(/\n/g, '<br>');
       noteBox.innerHTML = `
-        <div><strong>🪨 Comportamento Terreno (${soilCfg.nome_visualizzato}):</strong> ${soilCfg.caratteristica}</div>
-        <div style="margin-top:5px;"><strong>🌱 Indicatore Chiave Coltura:</strong> ${cropCfg.kpi_consigliato ? cropCfg.kpi_consigliato.descrizione : ''}</div>
+        <div class="agro-note-title">🪨 Caratteristiche del Terreno (${soilCfg.nome_visualizzato})</div>
+        <div class="agro-note-body">${soilNoteHtml}</div>
       `;
     }
 

@@ -16,7 +16,10 @@
         6,
         20
       ],
-      "caratteristica": "Drenaggio rapido, bassa ritenzione, chiusura stomatica precoce ad alto VPD (FAO-56; Koehler et al., 2024; Abdalla et al., 2021)."
+      "caratteristica": "Drenaggio rapido, bassa ritenzione dell’Acqua.",
+      "caratteristica_per_coltura": {
+        "pomodoro_industria": "Drenaggio rapido, bassa ritenzione dell’Acqua.\nIl rischio maggiore è la disidratazione delle piante nell’immediato post-trapianto."
+      }
     },
     "medio_pesante": {
       "nome_visualizzato": "Medio / Pesante (Franco-argilloso - Argilloso)",
@@ -28,7 +31,7 @@
         22,
         29
       ],
-      "caratteristica": "Elevata ritenzione superficiale (fw = 0.3-0.4 a goccia), alto rischio asfissia radicale a basso VPD (FAO-56)."
+      "caratteristica": "Alta ritenzione superficiale. Il rischio maggiore è l’asfissia radicale a basso VPD."
     }
   },
   "colture": {
