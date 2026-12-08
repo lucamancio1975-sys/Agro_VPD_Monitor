@@ -117,7 +117,11 @@
       if (r1.ok) localData = await r1.json();
     } catch (_) {}
 
-    if ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && localData) {
+    if (
+      localRelPath === 'vpd_config.json' &&
+      (location.hostname === '127.0.0.1' || location.hostname === 'localhost') &&
+      localData
+    ) {
       return localData;
     }
 
