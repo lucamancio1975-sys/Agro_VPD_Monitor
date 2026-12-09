@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Agro-VPD Monitor — Ernesto Sestan</title>
+  <meta name="robots" content="noindex, nofollow">
+
+  <!-- PWA Mobile Capabilities -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="background-color" content="#f1f5f9">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Agro-VPD">
+
+  <!-- Icons -->
+  <link rel="icon" type="image/png" href="../../icons/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../../icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="../../icons/icon-512.png">
+
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css?v=3.6">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    window.CLIENT_CONFIG = {"active": true, "companyName": "Ernesto Sestan", "defaultStation": "TOS11000037", "defaultSoil": "medio_leggero", "defaultCrop": "pomodoro_industria", "rootPath": "../.."};
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand-wrap">
+        <img src="../../icons/logo.png" alt="Logo" class="brand-logo" onerror="this.style.display='none'">
+        <div class="brand-titles">
+          <div class="brand-name">Agro-VPD Monitor</div>
+          <div class="client-badge" id="client-badge">Ernesto Sestan</div>
+        </div>
+      </div>
+      <button class="btn-refresh" id="btn-refresh" title="Aggiorna dati meteo">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Banner Installazione PWA -->
+    <div class="pwa-banner" id="pwa-banner">
+      <div class="pwa-banner-text" id="pwa-banner-text">
+        <strong>Salva l'App sulla schermata Home</strong>
+        Accesso rapido in campo con un tocco
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="pwa-btn" id="pwa-install-btn">Installa</button>
+        <button class="pwa-close" id="pwa-close-btn" aria-label="Chiudi">&times;</button>
+      </div>
+    </div>
+
+    <main id="app-main">
+      <div id="view-vpd">
+      <!-- 3 Selettori Interattivi (Centralina, Coltura, Terreno) -->
+      <section class="controls-card">
+        <div class="controls-grid">
+          <div class="control-field">
+            <label for="sel-station">📍 Centralina Meteo</label>
+            <select id="sel-station"></select>
+          </div>
+          <div class="control-field">
+            <label for="sel-crop">🌱 Coltura</label>
+            <select id="sel-crop"></select>
+          </div>
+          <div class="control-field">
+            <label for="sel-soil">🪨 Tipo di Terreno</label>
+            <select id="sel-soil"></select>
+          </div>
+        </div>
+        <div class="meteo-nav-row">
+          <button type="button" class="btn-go-meteo" id="btn-go-meteo">
+            <span>🌦️ Vai ai dati climatici</span>
+            <span class="btn-go-meteo-arrow">→</span>
+          </button>
+        </div>
+        <div class="sim-reset-bar" id="sim-reset-bar">
+          <span class="sim-badge">🔎 Vista esplorativa attiva (alla riapertura tornerà ai tuoi parametri)</span>
+          <button type="button" class="btn-reset-defaults" id="btn-reset-defaults">↩️ Torna ai parametri aziendali</button>
+        </div>
+      </section>
+
+      <!-- Grafico Interattivo Continuo (-3gg / -7gg Reali CFR + Previsioni +2gg Open-Meteo) -->
+      <section class="section-card">
+        <div class="section-head chart-head">
+          <div>
+            <div class="section-title">📈 Andamento VPD Passato e Previsioni (+2gg)</div>
+          </div>
+          <div class="timeframe-pills">
+            <button type="button" class="tf-pill" data-tf="full">-7gg + Prev.</button>
+            <button type="button" class="tf-pill active" data-tf="5d">-3gg + Prev.</button>
+            <button type="button" class="tf-pill" data-tf="today">Oggi + Prev.</button>
+          </div>
+        </div>
+
+        <div class="trend-legend-row">
+          <svg class="trend-sample-wave" width="48" height="20" viewBox="0 0 48 20" fill="none" aria-hidden="true">
+            <path d="M 2 10 L 8 10 C 11.5 10, 13 4.5, 17 4.5 C 21.5 4.5, 26.5 15.5, 31 15.5 C 35 15.5, 36.5 10, 40 10 L 46 10" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="17" cy="4.5" r="2.6" fill="#ffffff" stroke="#1e293b" stroke-width="1.9"/>
+            <circle cx="31" cy="15.5" r="2.6" fill="#ffffff" stroke="#1e293b" stroke-width="1.9"/>
+          </svg>
+          <span>Tendenza Media VPD diurno</span>
+        </div>
+
+        <div class="chart-scroll-hint" id="chart-scroll-hint">
+          <span>↔️ Scorri a sinistra per i 7 giorni</span>
+        </div>
+
+        <div class="chart-scroll-outer" id="chart-scroll-outer">
+          <div class="chart-wrapper" id="chart-wrapper">
+            <canvas id="vpd-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="bands-legend-title">Legenda Interpretazione VPD</div>
+        <div class="bands-legend" id="bands-legend"></div>
+      </section>
+
+      <!-- Hero Card Neutro: VPD Istantaneo + Tendenza 3 Giorni + Indicazione Diurna -->
+      <section class="hero-card">
+        <div class="hero-banner" id="hero-banner">
+          <div class="hero-top-row">
+            <div class="hero-instant-block">
+              <span class="hero-instant-lbl">VPD Istantaneo</span>
+              <div class="hero-instant-val-wrap">
+                <span class="hero-vpd-value" id="hero-vpd-num">--</span>
+                <span class="hero-vpd-unit">kPa</span>
+              </div>
+            </div>
+            <span class="hero-source-tag" id="hero-source-tag">Caricamento...</span>
+          </div>
+
+          <!-- Box Media Diurna Odierna (09:00-19:00: reali passati + prev. Open-Meteo) -->
+          <div class="trend-panel">
+            <div class="trend-header-row">
+              <span class="trend-main-badge" id="trend-main-badge">Indicazioni VPD diurno odierno (09:00-19:00)</span>
+            </div>
+            <div class="trend-today-row" id="trend-today-row">
+              <div class="trend-today-val-wrap">
+                <span class="trend-band-dot" id="trend-today-dot"></span>
+                <span class="trend-today-val" id="trend-today-val">--</span>
+                <span class="trend-today-unit">kPa</span>
+              </div>
+              <span class="trend-today-state" id="trend-today-state">--</span>
+            </div>
+          </div>
+
+          <!-- Consiglio Operativo Irriguo (basato sul giorno di riferimento diurno, mai sul buio notturno) -->
+          <div class="hero-advice-box" id="hero-advice-box">
+            <div class="hero-advice-kicker" id="hero-advice-kicker">INDICAZIONE IRRIGUA</div>
+            <div class="hero-action-title" id="hero-action-title">Elaborazione consiglio irriguo...</div>
+            <div class="hero-action-detail" id="hero-action-detail"></div>
+          </div>
+        </div>
+        <div class="fallback-notice" id="fallback-notice"></div>
+        <div class="metrics-header" id="metrics-header">Dati riferiti all'ora precedente alla visualizzazione</div>
+        <div class="metrics-strip">
+          <div class="metric-cell">
+            <div class="metric-lbl">Temperatura</div>
+            <div class="metric-val" id="val-temp">-- °C</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-lbl">Umidità Rel.</div>
+            <div class="metric-val" id="val-rh">-- %</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Nota Agronomica Suolo & Coltura -->
+      <div class="agro-note-box" id="agro-note-box"></div>
+      </div>
+
+      <div id="view-meteo" class="meteo-view" hidden>
+        <section class="controls-card meteo-top-card">
+          <div class="meteo-topbar">
+            <button type="button" class="btn-back-vpd" id="btn-back-vpd">← Torna al VPD</button>
+            <div class="meteo-view-title">Dati Climatici</div>
+          </div>
+          <div class="control-field">
+            <label for="sel-station-meteo">📍 Centralina Meteo</label>
+            <select id="sel-station-meteo"></select>
+          </div>
+          <div class="meteo-summary-strip">
+            <div class="meteo-sum-pill">
+              <span class="meteo-sum-lbl">T attuale</span>
+              <span class="meteo-sum-val" id="meteo-sum-temp">--</span>
+            </div>
+            <div class="meteo-sum-pill">
+              <span class="meteo-sum-lbl">UR attuale</span>
+              <span class="meteo-sum-val" id="meteo-sum-rh">--</span>
+            </div>
+            <div class="meteo-sum-pill">
+              <span class="meteo-sum-lbl">Pioggia 7gg</span>
+              <span class="meteo-sum-val" id="meteo-sum-rain">--</span>
+            </div>
+          </div>
+          <div class="meteo-sum-disclaimer" id="meteo-sum-disclaimer">I dati attuali si riferiscono all'ora precedente alla visualizzazione</div>
+        </section>
+
+        <!-- Grafico Temperatura (°C): -7gg reali CFR + Prev. +2gg Open-Meteo -->
+        <section class="section-card meteo-chart-card">
+          <div class="meteo-chart-head">
+            <div class="section-title">🌡️ Temperatura (°C)</div>
+            <span class="meteo-range-badge" id="badge-temp-range">--</span>
+          </div>
+          <div class="meteo-legend-mini">
+            <span><span class="meteo-line-solid is-temp"></span>Reale CFR (-7gg)</span>
+            <span><span class="meteo-line-dashed"></span>Prev. Open-Meteo (+2gg)</span>
+          </div>
+          <div class="meteo-chart-wrapper">
+            <canvas id="meteo-temp-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Grafico Umidità Relativa (%): -7gg reali CFR + Prev. +2gg Open-Meteo -->
+        <section class="section-card meteo-chart-card">
+          <div class="meteo-chart-head">
+            <div class="section-title">💧 Umidità Relativa (%)</div>
+            <span class="meteo-range-badge" id="badge-rh-range">--</span>
+          </div>
+          <div class="meteo-legend-mini">
+            <span><span class="meteo-line-solid is-rh"></span>Reale CFR (-7gg)</span>
+            <span><span class="meteo-line-dashed"></span>Prev. Open-Meteo (+2gg)</span>
+          </div>
+          <div class="meteo-chart-wrapper">
+            <canvas id="meteo-rh-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Grafico Piovosità Rilevata (mm): barre giornaliere con scala Y dinamica -->
+        <section class="section-card meteo-chart-card">
+          <div class="meteo-chart-head">
+            <div class="section-title">🌧️ Piovosità Rilevata (mm/giorno)</div>
+            <span class="meteo-range-badge is-rain" id="badge-rain-total">--</span>
+          </div>
+          <div class="meteo-rain-note" id="meteo-rain-note">Cumulata giornaliera rilevata da centralina CFR (ultimi 7 giorni)</div>
+          <div class="meteo-chart-wrapper">
+            <canvas id="meteo-rain-chart"></canvas>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div id="footer-sync">Agro-VPD Monitor • Supporto Decisionale Irriguo</div>
+    </footer>
+  </div>
+
+  <script src="../../js/app.js?v=3.6"></script>
+</body>
+</html>
